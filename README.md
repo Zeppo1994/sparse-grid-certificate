@@ -1,10 +1,10 @@
 # Sparse grids corrected by digital nets
 
-Lean formalization of the 8 December 2026 manuscript by Bernd Käßemodel, Sebastian Neumayer, and Tino Ullrich. The section and theorem references follow the PDF generated at 08:47 CET with SHA-256 `4e51d2f9e221e3411a3c1c9c5e155b0488ea8fd35dcf2912e6914a57638f3fdd`.
+Lean formalization of [*Sparse grids corrected by digital nets*](https://arxiv.org/abs/2612.04302) by Bernd Käßemodel, Sebastian Neumayer, and Tino Ullrich.
 
 ## Start with the manuscript
 
-Import [`SparseGridCertificate`](SparseGridCertificate.lean) to access the full certificate. The links below follow the order of the paper. The [manuscript correspondence](PAPER_TO_LEAN.md) lists the supporting declarations.
+Import [`SparseGridCertificate`](SparseGridCertificate.lean) to access the full certificate. The [manuscript correspondence](PAPER_TO_LEAN.md) gives the numbering and supporting declarations.
 
 | Manuscript | Lean entry points |
 | --- | --- |
@@ -42,7 +42,5 @@ The audit checks public statement types and examines transitive axioms of the im
 - `SparseGridCertificate/` contains the Lean modules. `SparseGridCertificate.lean` is the public import.
 - `CertificateAudit.lean` checks the public claims and their transitive axioms.
 - `patches/` contains only the changes applied to the pinned dependencies. [Third-party notices](THIRD_PARTY_NOTICES.md)
-- `scripts/verify.sh` is the local verification entry point. The GitHub workflow invokes the same script when this directory is used as a repository root.
+- `scripts/verify.sh` is the local verification entry point. GitHub Actions runs the same script.
 - `.lake/` contains dependency checkouts, intermediate build files, and local logs. Git ignores it.
-
-The layout follows the [Brownian sheet certificate](https://github.com/Zeppo1994/brownian-sheet-certificate).
