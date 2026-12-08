@@ -1,0 +1,11 @@
+--- a/BanachProbability/Martingale/Osekowski/Moment.lean
++++ b/BanachProbability/Martingale/Osekowski/Moment.lean
+@@ -325,7 +325,7 @@
+   · rw [hft, ENNReal.mul_top (by rw [Ne, ENNReal.ofReal_eq_zero, not_le]; exact hβ)]
+     exact le_top
+   -- `f` and `g` stopped at the time `n`
+-  have hfn : MemLp (f n) q μ := memLp_iff.2 (lt_top_iff_ne_top.2 hft)
++  have hfn : MemLp (f n) q μ := (memLp_iff_eLpNorm_of_ne_zero hq0).2 (lt_top_iff_ne_top.2 hft)
+   have hfp : ∀ m, MemLp (f (min n m)) q μ := fun m =>
+     (hfn.condExp (m := ℱ (min n m)) hq1).ae_eq (hf.condExp_ae_eq (min_le_left n m))
+   have hsub' : ∀ m, ∀ᵐ ω ∂μ, ‖g (min n (m + 1)) ω - g (min n m) ω‖ ≤

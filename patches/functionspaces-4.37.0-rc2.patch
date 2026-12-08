@@ -1,0 +1,972 @@
+diff --git a/ApproximationSpaces/Decompositions/EFunctionalBlocks.lean b/ApproximationSpaces/Decompositions/EFunctionalBlocks.lean
+index 3bf8072..8fd0e30 100644
+--- a/ApproximationSpaces/Decompositions/EFunctionalBlocks.lean
++++ b/ApproximationSpaces/Decompositions/EFunctionalBlocks.lean
+@@ -319,7 +319,7 @@ theorem eBlockConst_ne_top (ρ s : ℝ) (q : ℝ≥0∞) : eBlockConst ρ s q 
+ /-- The constant `eBlockConst ρ s q` is positive: every factor is at least `1` or a power of `2`,
+ which is positive. -/
+ theorem eBlockConst_ne_zero (ρ s : ℝ) (q : ℝ≥0∞) : eBlockConst ρ s q ≠ 0 := by
+-  have hC : LpAddConst q ≠ 0 := (zero_lt_one.trans_le (ENNReal.one_le_LpAddConst q)).ne'
++  have hC : LpAddConst q ≠ 0 := (zero_lt_one.trans_le (ENNReal.LpAddConst_one_le q)).ne'
+   have h2 : ∀ t : ℝ, (2 : ℝ≥0∞) ^ t ≠ 0 := fun t =>
+     (ENNReal.rpow_pos two_pos ENNReal.ofNat_ne_top).ne'
+   unfold eBlockConst
+diff --git a/ApproximationSpaces/Interpolation/EFunctional.lean b/ApproximationSpaces/Interpolation/EFunctional.lean
+index 463380a..de672a6 100644
+--- a/ApproximationSpaces/Interpolation/EFunctional.lean
++++ b/ApproximationSpaces/Interpolation/EFunctional.lean
+@@ -486,13 +486,13 @@ theorem eAddConst_ne_top (hC : C ≠ ∞) (s : ℝ) (q : ℝ≥0∞) : eAddConst
+       ENNReal.mul_ne_top (ENNReal.two_rpow_ne_top s) (ENNReal.LpAddConst_lt_top q).ne⟩)
+ 
+ /-- The constant `eAddConst C s q = C C_q (2 + 2^s C_q)` is at least `C`, for every `C`, `s` and
+-`q`, since `C_q ≥ 1` (`ENNReal.one_le_LpAddConst`) and `2 + 2^s C_q ≥ 1`. -/
++`q`, since `C_q ≥ 1` (`ENNReal.LpAddConst_one_le`) and `2 + 2^s C_q ≥ 1`. -/
+ theorem le_eAddConst (C : ℝ≥0∞) (s : ℝ) (q : ℝ≥0∞) : C ≤ eAddConst C s q := by
+   unfold eAddConst
+   calc C = C * 1 * 1 := by rw [mul_one, mul_one]
+     _ ≤ C * LpAddConst q * (2 + 2 ^ s * LpAddConst q) := by
+         gcongr
+-        · exact ENNReal.one_le_LpAddConst q
++        · exact ENNReal.LpAddConst_one_le q
+         · exact one_le_two.trans le_self_add
+ 
+ /-- One level up: `2^((k+1)s) E(2^(k+1), u + v) ≤ 2^s C (2^(ks) E(2^k, u) + 2^(ks) E(2^k, v))`
+@@ -536,7 +536,7 @@ theorem eNormDyadic_add_le (hA : A.IsQuasiNormed C)
+           rw [ENNReal.lqNorm_const_mul]
+           gcongr
+           exact ENNReal.lqNorm_add_le' q _ _
+-  have hCq : 1 ≤ Cq := ENNReal.one_le_LpAddConst q
++  have hCq : 1 ≤ Cq := ENNReal.LpAddConst_one_le q
+   calc A.eNormDyadic s q (u + v) = A.norm0 (u + v) + lqNorm q x := rfl
+     _ ≤ Cq * (C * (A.norm0 u + A.norm0 v)) + Cq * (C * (A.norm0 u + A.norm0 v) +
+           2 ^ s * C * (Cq * (lqNorm q yu + lqNorm q yv))) := by
+diff --git a/ApproximationSpaces/Interpolation/EFunctionalModuli.lean b/ApproximationSpaces/Interpolation/EFunctionalModuli.lean
+index 2134448..db0ff08 100644
+--- a/ApproximationSpaces/Interpolation/EFunctionalModuli.lean
++++ b/ApproximationSpaces/Interpolation/EFunctionalModuli.lean
+@@ -82,7 +82,7 @@ theorem norm0_sub_rpow_le {A : InterpCouple U} {ρ : ℝ} (hneg : ∀ a, A.norm0
+ `N₀(a + b)^ρ ≤ N₀(a)^ρ + N₀(b)^ρ` for some `ρ > 0` and `N₁` is subadditive, then the couple is
+ quasi-normed with Mathlib's constant `C_ρ = LpAddConst ρ`: the `ρ`-triangle inequality gives
+ `N₀(a + b) ≤ C_ρ (N₀(a) + N₀(b))` (`ENNReal.le_mul_add_of_rpow_le_add_rpow`), and `C_ρ ≥ 1`
+-(`ENNReal.one_le_LpAddConst`). -/
++(`ENNReal.LpAddConst_one_le`). -/
+ theorem isQuasiNormed_of_rpow_le {A : InterpCouple U} {ρ : ℝ} (hρ : 0 < ρ)
+     (h00 : A.norm0 0 = 0) (h10 : A.norm1 0 = 0) (h0neg : ∀ a, A.norm0 (-a) = A.norm0 a)
+     (h1neg : ∀ a, A.norm1 (-a) = A.norm1 a)
+@@ -95,7 +95,7 @@ theorem isQuasiNormed_of_rpow_le {A : InterpCouple U} {ρ : ℝ} (hρ : 0 < ρ)
+   norm0_neg := h0neg
+   norm1_neg := h1neg
+   norm0_add_le a b := ENNReal.le_mul_add_of_rpow_le_add_rpow hρ (h0 a b)
+-  norm1_add_le a b := (h1 a b).trans (le_mul_of_one_le_left' (ENNReal.one_le_LpAddConst _))
++  norm1_add_le a b := (h1 a b).trans (le_mul_of_one_le_left' (ENNReal.LpAddConst_one_le _))
+ 
+ /-- **Two near-best elements are close**: if `N₀` is even, `N₀^ρ` is subadditive for some
+ `ρ ≥ 0`, `N₀(u - b_k) ≤ e_k` for every `k` and `e` decreases, then
+diff --git a/ApproximationSpaces/Interpolation/KMethod.lean b/ApproximationSpaces/Interpolation/KMethod.lean
+index ebdb01d..48c4579 100644
+--- a/ApproximationSpaces/Interpolation/KMethod.lean
++++ b/ApproximationSpaces/Interpolation/KMethod.lean
+@@ -302,7 +302,7 @@ theorem phiIntegrand_le_discretePhiSeq (hφ : Monotone φ) (hθ : 0 ≤ θ) {n :
+     ring
+   calc phiIntegrand θ φ t
+       ≤ ((2 : ℝ≥0∞) ^ ((n : ℝ) * ρ)) ^ (-θ) * φ ((2 : ℝ≥0∞) ^ (((n + 1 : ℤ) : ℝ) * ρ)) :=
+-        mul_le_mul' (ENNReal.rpow_le_rpow_of_nonpos h.1 (neg_nonpos.2 hθ)) (hφ h.2)
++        mul_le_mul' (ENNReal.rpow_antitone_of_nonpos_apply h.1 (neg_nonpos.2 hθ)) (hφ h.2)
+     _ = 2 ^ (ρ * θ) * discretePhiSeq θ ρ φ (n + 1) := by
+         rw [hw, discretePhiSeq, mul_assoc]
+ 
+@@ -322,7 +322,7 @@ theorem discretePhiSeq_le_phiIntegrand (hφ : Monotone φ) (hθ : 0 ≤ θ) {n :
+       = ((2 : ℝ≥0∞) ^ (((n + 1 : ℤ) : ℝ) * ρ)) ^ (-θ) * φ ((2 : ℝ≥0∞) ^ ((n : ℝ) * ρ)) := by
+         rw [discretePhiSeq, ← mul_assoc, hw]
+     _ ≤ phiIntegrand θ φ t :=
+-        mul_le_mul' (ENNReal.rpow_le_rpow_of_nonpos h.2 (neg_nonpos.2 hθ)) (hφ h.1)
++        mul_le_mul' (ENNReal.rpow_antitone_of_nonpos_apply h.2 (neg_nonpos.2 hθ)) (hφ h.1)
+ 
+ /-- **The functional `Φ_{θ,q}` by its discrete version**: for an increasing `φ`, `θ ≥ 0` and
+ `ρ > 0`, `Φ_{θ,q}(φ) ≤ (ρ log 2)^(1/q) 2^(ρθ) ‖(2^(-nρθ) φ(2^(nρ)))_{n ∈ ℤ}‖_{ℓ_q}`. -/
+diff --git a/ApproximationSpaces/Sequences/Dyadic.lean b/ApproximationSpaces/Sequences/Dyadic.lean
+index 9917dc7..b7b4eef 100644
+--- a/ApproximationSpaces/Sequences/Dyadic.lean
++++ b/ApproximationSpaces/Sequences/Dyadic.lean
+@@ -71,7 +71,7 @@ open scoped ENNReal
+ namespace ENNReal
+ 
+ /-- For a nonpositive exponent, `x ↦ x ^ z` is decreasing on `ℝ≥0∞`. -/
+-theorem rpow_le_rpow_of_nonpos {x y : ℝ≥0∞} {z : ℝ} (hxy : x ≤ y) (hz : z ≤ 0) :
++theorem rpow_antitone_of_nonpos_apply {x y : ℝ≥0∞} {z : ℝ} (hxy : x ≤ y) (hz : z ≤ 0) :
+     y ^ z ≤ x ^ z := by
+   have hy : y ^ z = (y ^ (-z))⁻¹ := by rw [← ENNReal.rpow_neg, neg_neg]
+   have hx : x ^ z = (x ^ (-z))⁻¹ := by rw [← ENNReal.rpow_neg, neg_neg]
+@@ -151,7 +151,7 @@ theorem natCast_succ_rpow_le {k n : ℕ} (hn : n ∈ Ico (2 ^ k) (2 ^ (k + 1)))
+           gcongr; exact_mod_cast hn.2
+       _ = 2 ^ γ * dyadicWeight γ k := by rw [natCast_two_pow_rpow, dyadicWeight_succ]
+   · rw [max_eq_right hγ.le, ENNReal.rpow_zero, one_mul, ← natCast_two_pow_rpow]
+-    exact rpow_le_rpow_of_nonpos (by exact_mod_cast hn.1.trans (Nat.le_succ n)) hγ.le
++    exact rpow_antitone_of_nonpos_apply (by exact_mod_cast hn.1.trans (Nat.le_succ n)) hγ.le
+ 
+ /-- On the dyadic block `[2^k, 2^(k+1))`, `2^(kγ) ≤ 2^(max (-γ) 0) (n + 1)^γ`. -/
+ theorem dyadicWeight_le_natCast_succ_rpow {k n : ℕ} (hn : n ∈ Ico (2 ^ k) (2 ^ (k + 1)))
+@@ -162,7 +162,7 @@ theorem dyadicWeight_le_natCast_succ_rpow {k n : ℕ} (hn : n ∈ Ico (2 ^ k) (2
+     gcongr; exact_mod_cast hn.1.trans (Nat.le_succ n)
+   · rw [max_eq_left (neg_nonneg.2 hγ.le)]
+     have h1 : ((2 ^ (k + 1) : ℕ) : ℝ≥0∞) ^ γ ≤ ((n + 1 : ℕ) : ℝ≥0∞) ^ γ :=
+-      rpow_le_rpow_of_nonpos (by exact_mod_cast hn.2) hγ.le
++      rpow_antitone_of_nonpos_apply (by exact_mod_cast hn.2) hγ.le
+     rw [natCast_two_pow_rpow, dyadicWeight_succ] at h1
+     calc dyadicWeight γ k = 2 ^ (-γ) * (2 ^ γ * dyadicWeight γ k) := by
+           rw [← mul_assoc, ← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top,
+@@ -410,7 +410,7 @@ theorem dyadic_le_lqNorm_pow_mul (he : Antitone e) (hq0 : q ≠ 0) (hs : 0 ≤ s
+   set P := lqNorm q (fun n : ℕ => ((n + 1 : ℕ) : ℝ≥0∞) ^ (s - 1 / q.toReal) * e n)
+   set C := LpAddConst q
+   have h2s := ENNReal.one_le_two_rpow hs
+-  have hC : 1 ≤ C := ENNReal.one_le_LpAddConst q
++  have hC : 1 ≤ C := ENNReal.LpAddConst_one_le q
+   have h1 : 1 ≤ C ^ 2 * 2 ^ s :=
+     (one_mul (1 : ℝ≥0∞)).symm.le.trans (mul_le_mul' (one_le_pow₀ hC) h2s)
+   have hC2 : C ≤ C ^ 2 * 2 ^ s :=
+@@ -662,7 +662,7 @@ theorem one_le_dyadicInterpConst (δ θ : ℝ) : 1 ≤ dyadicInterpConst δ θ :
+   (one_le_one_sub_two_rpow_neg_inv _).trans le_add_self
+ 
+ /-- `Y = Y^θ Y^(1-θ)` in `[0, ∞]` for `0 ≤ θ ≤ 1` (Mathlib's `ENNReal.rpow_add_of_nonneg`). -/
+-theorem rpow_mul_rpow_one_sub {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) (Y : ℝ≥0∞) :
++theorem rpow_mul_rpow_one_sub_of_mem_Icc {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) (Y : ℝ≥0∞) :
+     Y ^ θ * Y ^ (1 - θ) = Y := by
+   rw [← ENNReal.rpow_add_of_nonneg _ _ hθ0 (sub_nonneg.2 hθ1), add_sub_cancel, ENNReal.rpow_one]
+ 
+@@ -680,7 +680,7 @@ theorem dyadicWeight_mul_le_rpow_mul_rpow (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) {K
+           congr 2
+           ring
+   calc dyadicWeight (θ * δ) K * Y = dyadicWeight (θ * δ) K * Y ^ θ * Y ^ (1 - θ) := by
+-        rw [mul_assoc, rpow_mul_rpow_one_sub hθ0 hθ1]
++        rw [mul_assoc, rpow_mul_rpow_one_sub_of_mem_Icc hθ0 hθ1]
+     _ ≤ dyadicWeight (θ * δ) K * (dyadicWeight (-(θ * δ)) K * X ^ θ) * Y ^ (1 - θ) := by
+         gcongr
+     _ = X ^ θ * Y ^ (1 - θ) := by
+@@ -700,7 +700,7 @@ theorem dyadicWeight_neg_mul_le_rpow_mul_rpow (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1
+       _ ≤ Y ^ (1 - θ) := ENNReal.rpow_le_rpow hJ (sub_nonneg.2 hθ1)
+   calc dyadicWeight (-((1 - θ) * δ)) J * X
+       = X ^ θ * (dyadicWeight (-((1 - θ) * δ)) J * X ^ (1 - θ)) := by
+-        conv_lhs => rw [← rpow_mul_rpow_one_sub hθ0 hθ1 X]
++        conv_lhs => rw [← rpow_mul_rpow_one_sub_of_mem_Icc hθ0 hθ1 X]
+         ring
+     _ ≤ X ^ θ * Y ^ (1 - θ) := by gcongr
+ 
+diff --git a/ApproximationSpaces/Sequences/Lq.lean b/ApproximationSpaces/Sequences/Lq.lean
+index d1dff6f..cd1a6c0 100644
+--- a/ApproximationSpaces/Sequences/Lq.lean
++++ b/ApproximationSpaces/Sequences/Lq.lean
+@@ -43,7 +43,7 @@ gives the decrease of `(∑_i f_i^p)^(1/p)` in `p` for series over any index set
+ inequality `‖a + b‖_q ≤ C_q (‖a‖_q + ‖b‖_q)` with Mathlib's constant `C_q = LpAddConst q`
+ (`ENNReal.lqNorm_add_le'`, `ENNReal.lqNorm_le_head_add_shift'`); `C_q = 2^(1/q - 1)` for
+ `0 < q < 1` and `C_q = 1` otherwise, with `1 ≤ C_q`, `2^(1/q) ≤ 2 C_q` and
+-`(x^q + y^q)^(1/q) ≤ C_q (x + y)` (`ENNReal.one_le_LpAddConst`,
++`(x^q + y^q)^(1/q) ≤ C_q (x + y)` (`ENNReal.LpAddConst_one_le`,
+ `ENNReal.two_rpow_one_div_le_two_mul_LpAddConst`, `ENNReal.rpow_add_rpow_le_LpAddConst_mul`);
+ hence `x^ρ ≤ a^ρ + b^ρ` implies `x ≤ C_ρ (a + b)` for every real `ρ > 0`
+ (`ENNReal.le_mul_add_of_rpow_le_add_rpow`), and `x^ρ ≤ c y^ρ` implies `x ≤ c^(1/ρ) y`
+@@ -116,44 +116,7 @@ section PowerSums
+ 
+ variable {ι : Type*}
+ 
+-/-- **Superadditivity of `x ↦ x^p` for `p ≥ 1`**: `∑_{i ∈ s} f_i^p ≤ (∑_{i ∈ s} f_i)^p` for every
+-finite set `s` and every family `f` in `[0, ∞]`, by induction over `s` from the case of two terms
+-(Mathlib's `ENNReal.add_rpow_le_rpow_add`). -/
+-theorem sum_rpow_le_rpow_sum (s : Finset ι) (f : ι → ℝ≥0∞) {p : ℝ} (hp1 : 1 ≤ p) :
+-    ∑ i ∈ s, f i ^ p ≤ (∑ i ∈ s, f i) ^ p := by
+-  classical
+-  induction s using Finset.induction_on with
+-  | empty => simp [zero_rpow_of_pos (zero_lt_one.trans_le hp1)]
+-  | insert i s hi ih =>
+-    rw [Finset.sum_insert hi, Finset.sum_insert hi]
+-    exact (add_le_add le_rfl ih).trans (add_rpow_le_rpow_add _ _ hp1)
+-
+-/-- **The finite `ℓ_p` sums decrease in `p`**:
+-`(∑_{i ∈ s} f_i^q)^(1/q) ≤ (∑_{i ∈ s} f_i^p)^(1/p)` for `0 < p ≤ q`, every finite set `s` and every
+-family `f` in `[0, ∞]`. Write `f_i^q = (f_i^p)^(q/p)` with `q/p ≥ 1` and apply
+-`ENNReal.sum_rpow_le_rpow_sum`; this is the finite form of Mathlib's `ENNReal.rpow_add_rpow_le`. -/
+-theorem rpow_sum_rpow_le (s : Finset ι) (f : ι → ℝ≥0∞) {p q : ℝ} (hp_pos : 0 < p) (hpq : p ≤ q) :
+-    (∑ i ∈ s, f i ^ q) ^ (1 / q) ≤ (∑ i ∈ s, f i ^ p) ^ (1 / p) := by
+-  have hq_pos : 0 < q := hp_pos.trans_le hpq
+-  have h_rpow : ∀ i ∈ s, f i ^ q = (f i ^ p) ^ (q / p) := fun i _ => by
+-    rw [← ENNReal.rpow_mul, mul_div_cancel₀ _ hp_pos.ne']
+-  have h_sum : ∑ i ∈ s, (f i ^ p) ^ (q / p) ≤ (∑ i ∈ s, f i ^ p) ^ (q / p) :=
+-    sum_rpow_le_rpow_sum s (fun i => f i ^ p) ((one_le_div hp_pos).2 hpq)
+-  rw [Finset.sum_congr rfl h_rpow]
+-  calc (∑ i ∈ s, (f i ^ p) ^ (q / p)) ^ (1 / q)
+-      ≤ ((∑ i ∈ s, f i ^ p) ^ (q / p)) ^ (1 / q) := rpow_le_rpow h_sum (by positivity)
+-    _ = (∑ i ∈ s, f i ^ p) ^ (1 / p) := by
+-        rw [← ENNReal.rpow_mul]
+-        congr 1
+-        field_simp
+-
+-/-- **Subadditivity of `x ↦ x^p` for `0 < p ≤ 1`**: `(∑_{i ∈ s} f_i)^p ≤ ∑_{i ∈ s} f_i^p` for every
+-finite set `s` and every family `f` in `[0, ∞]` (Mathlib's `Finset.le_sum_of_subadditive` for the
+-case of two terms, `ENNReal.rpow_add_le_add_rpow`). -/
+-theorem rpow_sum_le_sum_rpow (s : Finset ι) (f : ι → ℝ≥0∞) {p : ℝ} (hp_pos : 0 < p)
+-    (hp1 : p ≤ 1) : (∑ i ∈ s, f i) ^ p ≤ ∑ i ∈ s, f i ^ p :=
+-  Finset.le_sum_of_subadditive (fun x : ℝ≥0∞ => x ^ p) (zero_rpow_of_pos hp_pos).le
+-    (fun x y => rpow_add_le_add_rpow x y hp_pos.le hp1) s f
++-- The finite power-sum estimates are now provided by Mathlib.
+ 
+ /-- **Subadditivity of `x ↦ x^p` for series**, `0 < p ≤ 1`: `(∑_i f_i)^p ≤ ∑_i f_i^p` for every
+ family `f` in `[0, ∞]`. A series is the supremum of its finite partial sums
+@@ -1333,7 +1296,7 @@ theorem le_two_rpow_mul_of_rpow_le {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠
+ 
+ /-- Mathlib's constant `LpAddConst q` of the quasi-triangle inequality is at least `1`: it is `1`
+ outside `(0, 1)` and `2^(1/q - 1)` with `1/q - 1 > 0` inside. -/
+-theorem one_le_LpAddConst (q : ℝ≥0∞) : 1 ≤ LpAddConst q := by
++theorem LpAddConst_one_le (q : ℝ≥0∞) : 1 ≤ LpAddConst q := by
+   rw [LpAddConst]
+   split_ifs with h
+   · refine one_le_two_rpow ?_
+diff --git a/ApproximationSpaces/Space.lean b/ApproximationSpaces/Space.lean
+index f610aa3..a40a25f 100644
+--- a/ApproximationSpaces/Space.lean
++++ b/ApproximationSpaces/Space.lean
+@@ -66,7 +66,7 @@ theorem approxNormDyadic_add_le' (f g : X) :
+       (A.approxNormDyadic s q f + A.approxNormDyadic s q g) := by
+   set Cq := LpAddConst q
+   set D := lqNorm q (A.approxSeqDyadic s f) + lqNorm q (A.approxSeqDyadic s g) with hD
+-  have hCq : 1 ≤ Cq := ENNReal.one_le_LpAddConst q
++  have hCq : 1 ≤ Cq := ENNReal.LpAddConst_one_le q
+   have hfg : ‖f + g‖ₑ ≤ ‖f‖ₑ + ‖g‖ₑ := eNorm_add_le f g
+   have hx0 : A.approxSeqDyadic s (f + g) 0 ≤ ‖f‖ₑ + ‖g‖ₑ := by
+     rw [approxSeqDyadic_zero]
+diff --git a/FunctionSpaces/Analysis/Fourier/Convolution.lean b/FunctionSpaces/Analysis/Fourier/Convolution.lean
+index 5bdf558..5062632 100644
+--- a/FunctionSpaces/Analysis/Fourier/Convolution.lean
++++ b/FunctionSpaces/Analysis/Fourier/Convolution.lean
+@@ -81,9 +81,10 @@ theorem eLpNorm_conv_le {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) {K f :
+ /-- Convolution of an integrable kernel with an `L_p` function is in `L_p`. -/
+ theorem memLp_conv {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) {K f : V → ℂ} (hK : Integrable K μ)
+     (hf : MemLp f p μ) : MemLp (conv K f μ) p μ :=
+-  lt_top_iff_ne_top.2 (ne_top_of_le_ne_top (ENNReal.mul_ne_top
++  (memLp_iff_eLpNorm_of_ne_zero (ne_of_gt (zero_lt_one.trans_le hp1))).2
++    (lt_top_iff_ne_top.2 (ne_top_of_le_ne_top (ENNReal.mul_ne_top
+     (memLp_one_iff_integrable.2 hK).eLpNorm_ne_top hf.eLpNorm_ne_top)
+-    (eLpNorm_conv_le hp1 hp hK.aestronglyMeasurable hf.aestronglyMeasurable))
++    (eLpNorm_conv_le hp1 hp hK.aestronglyMeasurable hf.aestronglyMeasurable)))
+ 
+ /-- **Convolution is additive** almost everywhere, in the two-exponent form: for `f ∈ L_p` and
+ `g ∈ L_r` with `1 ≤ p, r < ∞`, `κ ⋆ (f + g) = κ ⋆ f + κ ⋆ g` almost everywhere, since both
+diff --git a/FunctionSpaces/Analysis/Lp/Inclusion.lean b/FunctionSpaces/Analysis/Lp/Inclusion.lean
+index fcbb634..70e162b 100644
+--- a/FunctionSpaces/Analysis/Lp/Inclusion.lean
++++ b/FunctionSpaces/Analysis/Lp/Inclusion.lean
+@@ -34,7 +34,7 @@ essentially bounded function has the same quasi-norms in `L_p` and as a function
+ difference of two essentially bounded functions
+ (`MeasureTheory.Lp.eLpNorm_topInclusion_sub_topInclusion`). The exponent
+ `1/p - 1/r` of Hölder's inequality is nonnegative for every `0 < p ≤ r ≤ ∞`
+-(`ENNReal.one_div_toReal_sub_one_div_toReal_nonneg`). For `1 ≤ p < ∞` the essentially bounded
++(`ENNReal.one_div_toReal_sub_one_div_toReal_nonneg_of_le`). For `1 ≤ p < ∞` the essentially bounded
+ functions are dense in `L_p` (`MeasureTheory.Lp.denseRange_topInclusion`).
+ 
+ Every embedding theorem between different `L_p` spaces is stated through these maps: "`f ∈ L_p`
+@@ -51,7 +51,7 @@ open scoped ENNReal
+ /-- **The exponent of Hölder's inequality between `L_r` and `L_p` is nonnegative**:
+ `0 ≤ 1/p - 1/r` for `0 < p ≤ r ≤ ∞`, with `1/∞ = 0`. So the constant `μ(Ω)^(1/p - 1/r)` of
+ Hölder's inequality `‖f‖_p ≤ μ(Ω)^(1/p - 1/r) ‖f‖_r` is finite for a finite measure `μ`. -/
+-theorem ENNReal.one_div_toReal_sub_one_div_toReal_nonneg {p r : ℝ≥0∞} (hp0 : p ≠ 0)
++theorem ENNReal.one_div_toReal_sub_one_div_toReal_nonneg_of_le {p r : ℝ≥0∞} (hp0 : p ≠ 0)
+     (hpr : p ≤ r) : 0 ≤ 1 / p.toReal - 1 / r.toReal := by
+   rcases eq_or_ne r ∞ with rfl | hr
+   · simp
+@@ -185,7 +185,7 @@ omit [Fact (1 ≤ r)] in
+ theorem norm_inclusionOfExponentLeLinear_apply_le (hpr : p ≤ r) (f : Lp E r μ) :
+     ‖inclusionOfExponentLeLinear (𝕜 := 𝕜) μ hpr f‖ ≤ inclusionConst μ p r * ‖f‖ := by
+   have hp : 1 ≤ p := Fact.out
+-  have hexp := ENNReal.one_div_toReal_sub_one_div_toReal_nonneg (zero_lt_one.trans_le hp).ne' hpr
++  have hexp := ENNReal.one_div_toReal_sub_one_div_toReal_nonneg_of_le (zero_lt_one.trans_le hp).ne' hpr
+   have hM : μ Set.univ ^ (1 / p.toReal - 1 / r.toReal) ≠ ∞ :=
+     ENNReal.rpow_ne_top_of_nonneg hexp (measure_ne_top μ _)
+   rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (coeFn_inclusionOfExponentLeLinear hpr f),
+diff --git a/FunctionSpaces/Analysis/Lp/Interpolation.lean b/FunctionSpaces/Analysis/Lp/Interpolation.lean
+index 4f540ef..9406ffd 100644
+--- a/FunctionSpaces/Analysis/Lp/Interpolation.lean
++++ b/FunctionSpaces/Analysis/Lp/Interpolation.lean
+@@ -100,7 +100,7 @@ theorem eLpNorm_le_rpow_mul_eLpNorm_rpow (hf : AEStronglyMeasurable f μ) {M : 
+ `r = ∞`. -/
+ theorem MemLp.mono_exponent_of_enorm_le (hf : MemLp f p μ) {M : ℝ≥0∞}
+     (hM : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ M) (hMtop : M ≠ ∞) (hp0 : p ≠ 0) (hpr : p ≤ r) : MemLp f r μ := by
+-  refine memLp_iff.2 ?_
++  refine (memLp_iff_eLpNorm_of_ne_zero (ne_of_gt ((pos_iff_ne_zero.mpr hp0).trans_le hpr))).2 ?_
+   rcases eq_or_ne r ∞ with rfl | hr
+   · rw [eLpNorm_exponent_top hf.aestronglyMeasurable]
+     exact (eLpNormEssSup_le_of_ae_eNorm_bound hM).trans_lt hMtop.lt_top
+@@ -149,7 +149,7 @@ theorem tendsto_eLpNorm_of_tendsto_eLpNorm_of_ae_bound [IsFiniteMeasure μ] {ι
+     exact tendsto_const_nhds
+   rcases le_total p q with hpq | hqp
+   · have hc : μ Set.univ ^ (1 / p.toReal - 1 / q.toReal) ≠ ∞ :=
+-      ENNReal.rpow_ne_top_of_nonneg (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg hp0 hpq)
++      ENNReal.rpow_ne_top_of_nonneg (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg_of_le hp0 hpq)
+         (measure_ne_top μ _)
+     have h0 := ENNReal.Tendsto.mul_const hlim (Or.inr hc)
+     rw [zero_mul] at h0
+diff --git a/FunctionSpaces/Analysis/Lp/Marcinkiewicz.lean b/FunctionSpaces/Analysis/Lp/Marcinkiewicz.lean
+index 7b74306..b7e225f 100644
+--- a/FunctionSpaces/Analysis/Lp/Marcinkiewicz.lean
++++ b/FunctionSpaces/Analysis/Lp/Marcinkiewicz.lean
+@@ -171,7 +171,8 @@ theorem measure_half_lt_le_add_setLIntegral_compl {b : α → ℝ≥0∞} (hb :
+ (Mathlib's `eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top`). -/
+ theorem memLp_two_of_lintegral_enorm_sq_ne_top {E : Type*} [NormedAddCommGroup E] {f : α → E}
+     (hf : AEStronglyMeasurable f μ) (h : ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ ≠ ∞) : MemLp f 2 μ :=
+-  memLp_iff.2 ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top
++  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
++    ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top
+     hf).2 (by simpa [ENNReal.rpow_two] using h.lt_top))
+ 
+ /-- **The level sets of a split function**: let `u ≤ a + b` almost everywhere, with almost
+@@ -608,7 +609,7 @@ theorem memLp_one_indicator_lt {ε₁ : Type*} [TopologicalSpace ε₁] [ESemino
+     (hGp : ∫⁻ x, G x ^ p ∂μ ≠ ∞) {τ : ℝ} (hτ : 0 < τ) :
+     MemLp ({y | ENNReal.ofReal τ < G y}.indicator f) 1 μ := by
+   have hm := hf.indicator (measurableSet_lt (measurable_const (a := ENNReal.ofReal τ)) hG)
+-  rw [MemLp, eLpNorm_one_eq_lintegral_eNorm hm, lintegral_congr_ae (ae_enorm_indicator_eq hfG _)]
++  rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero, eLpNorm_one_eq_lintegral_eNorm hm, lintegral_congr_ae (ae_enorm_indicator_eq hfG _)]
+   exact (lintegral_indicator_lt_ne_top hp (ENNReal.ofReal_pos.2 hτ).ne' ENNReal.ofReal_ne_top
+     hGp).lt_top
+ 
+@@ -621,7 +622,8 @@ theorem memLp_two_indicator_compl {ε₁ : Type*} [TopologicalSpace ε₁] [ESem
+     (hGp : ∫⁻ x, G x ^ p ∂μ ≠ ∞) (τ : ℝ) :
+     MemLp ({y | ENNReal.ofReal τ < G y}ᶜ.indicator f) 2 μ := by
+   have hm := hf.indicator (measurableSet_lt (measurable_const (a := ENNReal.ofReal τ)) hG).compl
+-  refine (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top hm).2 ?_
++  refine (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
++    ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top hm).2 ?_)
+   rw [ENNReal.toReal_ofNat,
+     lintegral_enorm_indicator_rpow_eq hfG {y | ENNReal.ofReal τ < G y}ᶜ 2]
+   exact (lintegral_indicator_compl_rpow_ne_top hp0 hp2 two_pos ENNReal.ofReal_ne_top hGp).lt_top
+@@ -717,6 +719,6 @@ theorem hasStrongType_of_hasWeakType_one_of_hasStrongType_two [SFinite μ] {ε
+   exact lintegral_enorm_rpow_le_of_hasWeakType_of_hasStrongType
+     (ENNReal.one_lt_toReal hp1 hp) (ENNReal.toReal_lt_of_lt_ofReal (by rwa [ENNReal.ofReal_ofNat]))
+     hT h₁ h₂ hf.aestronglyMeasurable
+-    ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp hf.aestronglyMeasurable).1 hf).ne hTf
++    ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp hf.aestronglyMeasurable).1 hf.eLpNorm_lt_top).ne hTf
+ 
+ end MeasureTheory
+diff --git a/FunctionSpaces/Analysis/Lp/NormingFamily.lean b/FunctionSpaces/Analysis/Lp/NormingFamily.lean
+index 5269b6c..a12ae0e 100644
+--- a/FunctionSpaces/Analysis/Lp/NormingFamily.lean
++++ b/FunctionSpaces/Analysis/Lp/NormingFamily.lean
+@@ -95,7 +95,7 @@ almost everywhere strongly measurable. -/
+ theorem memLp_of_lintegral_lqNorm_rpow_ne_top {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+     {g : ℕ → α → ℂ} {j : ℕ} (hg : AEStronglyMeasurable (g j) μ)
+     (hG : ∫⁻ x, (lqNorm 2 fun i => ‖g i x‖ₑ) ^ p.toReal ∂μ ≠ ∞) : MemLp (g j) p μ :=
+-  memLp_iff.2 ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp hg).2 (lt_of_le_of_lt
++  (memLp_iff_eLpNorm_of_ne_zero hp0).2 ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp hg).2 (lt_of_le_of_lt
+     (lintegral_mono fun x => ENNReal.rpow_le_rpow
+       (ENNReal.le_lqNorm two_ne_zero (fun i => ‖g i x‖ₑ) j) ENNReal.toReal_nonneg) hG.lt_top))
+ 
+@@ -203,7 +203,7 @@ theorem memLp_normingFamily {p q : ℝ≥0∞} [p.HolderConjugate q] (hp1 : 1 <
+     (s : Finset ℕ) {u : ℕ → α → ℂ} (hu : ∀ j, MemLp (u j) p μ) (hus : ∀ j ∉ s, u j = 0)
+     (j : ℕ) : MemLp (normingFamily p.toReal u j) q μ := by
+   have hgm := aestronglyMeasurable_normingFamily (fun i => (hu i).aestronglyMeasurable) p.toReal
+-  refine memLp_iff.2 (lt_of_le_of_lt (eLpNorm_mono_eNorm (hgm j)
++  refine (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero q p)).2 (lt_of_le_of_lt (eLpNorm_mono_eNorm (hgm j)
+     (g := fun x => lqNorm 2 fun i => ‖normingFamily p.toReal u i x‖ₑ) fun x => ?_) ?_)
+   · rw [eNorm_eq_self]
+     exact ENNReal.le_lqNorm two_ne_zero (fun i => ‖normingFamily p.toReal u i x‖ₑ) j
+diff --git a/FunctionSpaces/Analysis/Lp/QuasiNorm.lean b/FunctionSpaces/Analysis/Lp/QuasiNorm.lean
+index 84a669f..19f33aa 100644
+--- a/FunctionSpaces/Analysis/Lp/QuasiNorm.lean
++++ b/FunctionSpaces/Analysis/Lp/QuasiNorm.lean
+@@ -22,7 +22,7 @@ arbitrary measure space.
+   (`MeasureTheory.eLpNorm_add_rpow_min_le`). It is Mathlib's triangle inequality for
+   `inhmgELpNorm`, which equals `‖f‖_p^ρ` (`MeasureTheory.inhmgELpNorm_eq_eLpNorm_rpow_min`). The
+   exponent `ρ` lies in `(0, 1]`, is `p` for `p ≤ 1` and `1` for `p ≥ 1`, also at `p = ∞`
+-  (`ENNReal.toReal_min_one_pos`, `ENNReal.toReal_min_one_le_one`,
++  (`ENNReal.toReal_min_one_pos_of_ne_zero`, `ENNReal.toReal_min_one_le_one`,
+   `ENNReal.toReal_min_one_of_le_one`, `ENNReal.toReal_min_one_of_one_le`).
+ * **The quasi-norm of `Lp`.** `‖0‖ₑ = 0` and `‖-f‖ₑ = ‖f‖ₑ` on `Lp E p μ` for every `p`
+   (`MeasureTheory.Lp.enorm_zero`, `MeasureTheory.Lp.enorm_neg`), `‖f + g‖ₑ^p ≤ ‖f‖ₑ^p + ‖g‖ₑ^p`
+@@ -89,7 +89,7 @@ open scoped ENNReal Topology
+ namespace ENNReal
+ 
+ /-- The exponent `ρ = min(1, p)` is positive for `p ≠ 0`, also at `p = ∞`, where `ρ = 1`. -/
+-theorem toReal_min_one_pos {p : ℝ≥0∞} (hp0 : p ≠ 0) : 0 < (min 1 p).toReal :=
++theorem toReal_min_one_pos_of_ne_zero {p : ℝ≥0∞} (hp0 : p ≠ 0) : 0 < (min 1 p).toReal :=
+   ENNReal.toReal_pos (lt_min zero_lt_one (pos_iff_ne_zero.2 hp0)).ne'
+     (ne_top_of_le_ne_top one_ne_top (min_le_left 1 p))
+ 
+@@ -207,7 +207,7 @@ theorem eLpNorm_sub_rpow_min_le_sum {E : Type*} [SeminormedAddCommGroup E] (hr0
+     (u : ℕ → α → E) (k n : ℕ) :
+     eLpNorm (u (k + n) - u k) r μ ^ (min 1 r).toReal ≤
+       ∑ i ∈ Finset.range n, eLpNorm (u (k + i + 1) - u (k + i)) r μ ^ (min 1 r).toReal := by
+-  have hρ : 0 < (min 1 r).toReal := ENNReal.toReal_min_one_pos hr0
++  have hρ : 0 < (min 1 r).toReal := ENNReal.toReal_min_one_pos_of_ne_zero hr0
+   induction n with
+   | zero => simp [ENNReal.zero_rpow_of_pos hρ]
+   | succ n ih =>
+@@ -247,7 +247,7 @@ theorem eLpNorm_sub_rpow_min_le_tsum {E : Type*} [SeminormedAddCommGroup E] (hr0
+     (hum : ∀ n, AEStronglyMeasurable (u n) μ) (k : ℕ) :
+     eLpNorm (g - u k) r μ ^ (min 1 r).toReal ≤
+       ∑' i, eLpNorm (u (k + i + 1) - u (k + i)) r μ ^ (min 1 r).toReal := by
+-  have hρ : 0 < (min 1 r).toReal := ENNReal.toReal_min_one_pos hr0
++  have hρ : 0 < (min 1 r).toReal := ENNReal.toReal_min_one_pos_of_ne_zero hr0
+   set S := ∑' i, eLpNorm (u (k + i + 1) - u (k + i)) r μ ^ (min 1 r).toReal
+   have hk : Tendsto (fun n => k + n) atTop atTop :=
+     tendsto_atTop_mono (fun n => Nat.le_add_left n k) tendsto_id
+@@ -295,7 +295,7 @@ theorem eLpNorm_sub_rpow_min_le_tsum_of_ae_tendsto {E : Type*} [SeminormedAddCom
+     (hum : ∀ n, AEStronglyMeasurable (u n) μ) (k : ℕ) :
+     eLpNorm (g - u k) r μ ^ (min 1 r).toReal ≤
+       ∑' i, eLpNorm (u (k + i + 1) - u (k + i)) r μ ^ (min 1 r).toReal := by
+-  have hρ : 0 < (min 1 r).toReal := ENNReal.toReal_min_one_pos hr0
++  have hρ : 0 < (min 1 r).toReal := ENNReal.toReal_min_one_pos_of_ne_zero hr0
+   set S := ∑' i, eLpNorm (u (k + i + 1) - u (k + i)) r μ ^ (min 1 r).toReal
+   have hk : Tendsto (fun n => k + n) atTop atTop :=
+     tendsto_atTop_mono (fun n => Nat.le_add_left n k) tendsto_id
+@@ -403,7 +403,7 @@ theorem summable_norm_of_tsum_eLpNorm_rpow_min_ne_top {ι : Type*} [Countable ι
+     [NormedAddCommGroup E] {g : ι → α → E} (hp0 : p ≠ 0)
+     (h : ∑' i, eLpNorm (g i) p μ ^ (min 1 p).toReal ≠ ∞) :
+     ∀ᵐ x ∂μ, Summable fun i => ‖g i x‖ := by
+-  have hρ : 0 < (min 1 p).toReal := ENNReal.toReal_min_one_pos hp0
++  have hρ : 0 < (min 1 p).toReal := ENNReal.toReal_min_one_pos_of_ne_zero hp0
+   have hg := aestronglyMeasurable_of_tsum_eLpNorm_rpow_ne_top hρ h
+   have he : ∀ i, eLpNorm (fun x => ‖g i x‖ₑ) p μ = eLpNorm (g i) p μ := fun i =>
+     eLpNorm_eNorm _ (hg i)
+@@ -428,7 +428,7 @@ theorem eLpNorm_sub_sum_rpow_min_le_tsum_of_ae_hasSum {E : Type*} [NormedAddComm
+     (hfg : ∀ᵐ x ∂μ, HasSum (fun k => g k x) (f x)) (n : ℕ) :
+     eLpNorm (f - ∑ k ∈ Finset.range n, g k) p μ ^ (min 1 p).toReal ≤
+       ∑' i, eLpNorm (g (n + i)) p μ ^ (min 1 p).toReal := by
+-  have hρ : 0 < (min 1 p).toReal := ENNReal.toReal_min_one_pos hp0
++  have hρ : 0 < (min 1 p).toReal := ENNReal.toReal_min_one_pos_of_ne_zero hp0
+   rcases eq_or_ne (∑' i, eLpNorm (g (n + i)) p μ ^ (min 1 p).toReal) ∞ with h | h
+   · rw [h]
+     exact le_top
+@@ -454,7 +454,7 @@ theorem tendsto_eLpNorm_sub_sum_of_ae_hasSum {E : Type*} [NormedAddCommGroup E]
+     {g : ℕ → α → E} {f : α → E} (hfg : ∀ᵐ x ∂μ, HasSum (fun k => g k x) (f x))
+     (hρ : ∑' k, eLpNorm (g k) p μ ^ (min 1 p).toReal ≠ ∞) :
+     Tendsto (fun n => eLpNorm (f - ∑ k ∈ Finset.range n, g k) p μ) atTop (𝓝 0) := by
+-  have hρ0 : 0 < (min 1 p).toReal := ENNReal.toReal_min_one_pos hp0
++  have hρ0 : 0 < (min 1 p).toReal := ENNReal.toReal_min_one_pos_of_ne_zero hp0
+   have htail : Tendsto (fun n => ∑' i, eLpNorm (g (n + i)) p μ ^ (min 1 p).toReal) atTop
+       (𝓝 0) :=
+     (ENNReal.tendsto_sum_nat_add _ hρ).congr fun n => tsum_congr fun i => by rw [Nat.add_comm i n]
+@@ -593,7 +593,7 @@ the `p`-th power, is `MeasureTheory.Lp.enorm_sub_rpow_le_two_mul`. -/
+ theorem eLpNorm_sub_le_two_rpow_mul (hp0 : p ≠ 0) {f g h : α → E} {e : ℝ≥0∞}
+     (hg : eLpNorm (f - g) p μ ≤ e) (hh : eLpNorm (f - h) p μ ≤ e) :
+     eLpNorm (g - h) p μ ≤ 2 ^ (1 / (min 1 p).toReal) * e := by
+-  obtain ⟨h0, htop⟩ := ENNReal.toReal_pos_iff.1 (ENNReal.toReal_min_one_pos hp0)
++  obtain ⟨h0, htop⟩ := ENNReal.toReal_pos_iff.1 (ENNReal.toReal_min_one_pos_of_ne_zero hp0)
+   exact ENNReal.le_two_rpow_mul_of_rpow_le h0.ne' htop.ne (eLpNorm_sub_rpow_min_le_two_mul hg hh)
+ 
+ /-- **Near-best sequences converge in measure, `0 < p ≤ ∞`**: if `e_k → 0` along a filter and
+@@ -669,7 +669,7 @@ theorem lqNorm_eLpNorm_sub_le_of_nearBest (hp0 : p ≠ 0) (hr0 : r ≠ 0) {f : 
+         ENNReal.hardyConst ((s - β) * (min 1 r).toReal) (q / ENNReal.ofReal (min 1 r).toReal) ^
+           (1 / (min 1 r).toReal) *
+         ENNReal.lqNorm q (fun k => ENNReal.dyadicWeight s k * e k) := by
+-  have hρ : 0 < (min 1 r).toReal := ENNReal.toReal_min_one_pos hr0
++  have hρ : 0 < (min 1 r).toReal := ENNReal.toReal_min_one_pos_of_ne_zero hr0
+   have htail : ∀ k, eLpNorm (f - b k) r μ ^ (min 1 r).toReal ≤
+       (C * 2 ^ (1 / (min 1 p).toReal)) ^ (min 1 r).toReal * ∑' i, ENNReal.dyadicWeight 0 i *
+         (ENNReal.dyadicWeight β (k + i) * e (k + i)) ^ (min 1 r).toReal :=
+diff --git a/FunctionSpaces/Analysis/Lp/WeakType.lean b/FunctionSpaces/Analysis/Lp/WeakType.lean
+index fbb94fe..18d6225 100644
+--- a/FunctionSpaces/Analysis/Lp/WeakType.lean
++++ b/FunctionSpaces/Analysis/Lp/WeakType.lean
+@@ -156,7 +156,7 @@ lemma wnorm_le_eLpNorm (hf : AEStronglyMeasurable f μ) {p : ℝ≥0∞} (hp : 0
+ 
+ /-- Every function in `L_p`, `p > 0`, lies in weak `L_p`. -/
+ lemma MemLp.memWLp (hp : 0 < p) (hf : MemLp f p μ) : MemWLp f p μ :=
+-  ⟨hf.aestronglyMeasurable, wnorm_le_eLpNorm hf.aestronglyMeasurable hp |>.trans_lt hf⟩
++  ⟨hf.aestronglyMeasurable, wnorm_le_eLpNorm hf.aestronglyMeasurable hp |>.trans_lt hf.eLpNorm_lt_top⟩
+ 
+ end ContinuousENorm
+ 
+@@ -189,12 +189,13 @@ variable [TopologicalSpace ε₁] [ContinuousENorm ε₁] [TopologicalSpace ε
+ /-- An operator of weak type `(p, q)` with a finite constant maps `L_p` into weak `L_q`. -/
+ lemma HasWeakType.memWLp (h : HasWeakType T p p' μ ν c) (hf₁ : MemLp f₁ p μ)
+     (hc : c < ⊤ := by finiteness) : MemWLp (T f₁) p' ν :=
+-  ⟨(h f₁ hf₁).1, h f₁ hf₁ |>.2.trans_lt <| ENNReal.mul_lt_top hc hf₁⟩
++  ⟨(h f₁ hf₁).1, h f₁ hf₁ |>.2.trans_lt <| ENNReal.mul_lt_top hc hf₁.eLpNorm_lt_top⟩
+ 
+ /-- An operator of strong type `(p, q)` with a finite constant maps `L_p` into `L_q`. -/
+ lemma HasStrongType.memLp (h : HasStrongType T p p' μ ν c) (hf₁ : MemLp f₁ p μ)
+-    (hc : c < ⊤ := by finiteness) : MemLp (T f₁) p' ν :=
+-  h f₁ hf₁ |>.2.trans_lt <| ENNReal.mul_lt_top hc hf₁
++    (hp' : p' ≠ 0) (hc : c < ⊤ := by finiteness) : MemLp (T f₁) p' ν :=
++  (memLp_iff_eLpNorm_of_ne_zero hp').2
++    ((h f₁ hf₁).2.trans_lt (ENNReal.mul_lt_top hc hf₁.eLpNorm_lt_top))
+ 
+ /-- **Strong type implies weak type** with the same constant, for a target exponent `q > 0`,
+ since the weak `L_q` norm is at most the `L_q` norm. -/
+diff --git a/FunctionSpaces/Analysis/Lp/Young.lean b/FunctionSpaces/Analysis/Lp/Young.lean
+index b0d33ba..2dedcf4 100644
+--- a/FunctionSpaces/Analysis/Lp/Young.lean
++++ b/FunctionSpaces/Analysis/Lp/Young.lean
+@@ -189,9 +189,10 @@ theorem eLpNorm_convolution_le {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞)
+ theorem memLp_convolution {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) {K f : G → ℂ}
+     (hK : Integrable K μ) (hf : MemLp f p μ) :
+     MemLp (K ⋆[ContinuousLinearMap.mul ℂ ℂ, μ] f) p μ :=
+-  lt_top_iff_ne_top.2 (ne_top_of_le_ne_top (ENNReal.mul_ne_top
++  (memLp_iff_eLpNorm_of_ne_zero (ne_of_gt (zero_lt_one.trans_le hp1))).2
++    (lt_top_iff_ne_top.2 (ne_top_of_le_ne_top (ENNReal.mul_ne_top
+     (memLp_one_iff_integrable.2 hK).eLpNorm_ne_top hf.eLpNorm_ne_top)
+-    (eLpNorm_convolution_le hp1 hp hK.aestronglyMeasurable hf.aestronglyMeasurable))
++    (eLpNorm_convolution_le hp1 hp hK.aestronglyMeasurable hf.aestronglyMeasurable)))
+ 
+ /-- **The convolution integral converges absolutely almost everywhere** for an integrable
+ kernel and `f ∈ L_p`, `1 ≤ p < ∞`: the integral form of Young's inequality is finite. -/
+diff --git a/FunctionSpaces/MeasureSpaces/Besov/BlockDecomposition.lean b/FunctionSpaces/MeasureSpaces/Besov/BlockDecomposition.lean
+index c003439..d60bc97 100644
+--- a/FunctionSpaces/MeasureSpaces/Besov/BlockDecomposition.lean
++++ b/FunctionSpaces/MeasureSpaces/Besov/BlockDecomposition.lean
+@@ -84,7 +84,7 @@ theorem tendsto_eLpNorm_sub_sum_of_blocks (hp0 : p ≠ 0) (hs : 0 < s) (hq : q 
+       TendstoInMeasure μ (fun n => ∑ k ∈ Finset.range n, ⇑(g k)) atTop f := by
+   have hsum : ∑' k, eLpNorm (g k) p μ ^ (min 1 p).toReal ≠ ∞ :=
+     ENNReal.tsum_rpow_ne_top_of_lqNorm_dyadicWeight_ne_top hq hs
+-      (ENNReal.toReal_min_one_pos hp0) hL
++      (ENNReal.toReal_min_one_pos_of_ne_zero hp0) hL
+   have hlim := tendsto_eLpNorm_sub_sum_of_ae_hasSum hp0 hfg hsum
+   exact ⟨hlim, tendstoInMeasure_of_tendsto_eLpNorm hp0
+     (hlim.congr fun n => eLpNorm_sub_comm _ _ _ _)⟩
+@@ -123,7 +123,7 @@ theorem eNormDyadic_le_of_blocks (hp0 : p ≠ 0) (hs : 0 < s) (hq : q ≠ 0) {f
+     (S.lpCouple p).eNormDyadic s q f ≤
+       2 * hardyConst (s * (min 1 p).toReal) (q / ENNReal.ofReal (min 1 p).toReal) ^
+         (1 / (min 1 p).toReal) * lqNorm q (fun k => dyadicWeight s k * eLpNorm (g k) p μ) := by
+-  have hρ : 0 < (min 1 p).toReal := ENNReal.toReal_min_one_pos hp0
++  have hρ : 0 < (min 1 p).toReal := ENNReal.toReal_min_one_pos_of_ne_zero hp0
+   rcases eq_or_ne (lqNorm q (fun k => dyadicWeight s k * eLpNorm (g k) p μ)) ∞ with hL | hL
+   · have hH : hardyConst (s * (min 1 p).toReal) (q / ENNReal.ofReal (min 1 p).toReal) ^
+         (1 / (min 1 p).toReal) ≠ 0 :=
+@@ -157,7 +157,7 @@ theorem exists_blocks_of_memBesov (hp0 : p ≠ 0) (hs : 0 < s) (hq : q ≠ 0) {f
+       TendstoInMeasure μ (fun n => ∑ k ∈ Finset.range n, ⇑(g k)) atTop f ∧
+       lqNorm q (fun k => dyadicWeight s k * eLpNorm (g k) p μ) ≤
+         InterpCouple.eBlockConst (min 1 p).toReal s q * (S.lpCouple p).eNormDyadic s q f := by
+-  have hρ : 0 < (min 1 p).toReal := ENNReal.toReal_min_one_pos hp0
++  have hρ : 0 < (min 1 p).toReal := ENNReal.toReal_min_one_pos_of_ne_zero hp0
+   have hu : (S.lpCouple p).eNormDyadic s q f ≠ ∞ :=
+     ((memBesov_iff_eNormDyadic_lt_top hq hs.le).1 hf).ne
+   obtain ⟨b, e, hb1, hbe, he, he0, hLq⟩ :=
+@@ -208,7 +208,7 @@ theorem memBesov_iff_exists_blocks (hp0 : p ≠ 0) (hs : 0 < s) (hq : q ≠ 0) {
+     S.MemBesov p s q f ↔ ∃ g : ℕ → Lp ℂ ∞ μ, (∀ k, g k ∈ S (2 ^ k)) ∧
+       (∀ᵐ x ∂μ, HasSum (fun k => g k x) (f x)) ∧
+       lqNorm q (fun k => dyadicWeight s k * eLpNorm (g k) p μ) < ∞ := by
+-  have hρ : 0 < (min 1 p).toReal := ENNReal.toReal_min_one_pos hp0
++  have hρ : 0 < (min 1 p).toReal := ENNReal.toReal_min_one_pos_of_ne_zero hp0
+   constructor
+   · intro hf
+     obtain ⟨g, hg, hfg, -, -, hL⟩ := exists_blocks_of_memBesov hp0 hs hq hf
+diff --git a/FunctionSpaces/MeasureSpaces/Besov/ElementaryEmbeddings.lean b/FunctionSpaces/MeasureSpaces/Besov/ElementaryEmbeddings.lean
+index e416ce9..cf25d44 100644
+--- a/FunctionSpaces/MeasureSpaces/Besov/ElementaryEmbeddings.lean
++++ b/FunctionSpaces/MeasureSpaces/Besov/ElementaryEmbeddings.lean
+@@ -22,7 +22,7 @@ couple of the scheme in `L_p`:
+   `‖ι_{r,p} f‖_{B^s_{p,q}} ≤ μ(Ω)^(1/p - 1/r) ‖f‖_{B^s_{r,q}}`
+   (`FunctionScheme.besovNorm_inclusion_le`): by Hölder's inequality the inclusion multiplies the
+   quasi-norm by at most `μ(Ω)^(1/p - 1/r)`, a finite constant
+-  (`ENNReal.one_div_toReal_sub_one_div_toReal_nonneg`), and it maps approximants to
++  (`ENNReal.one_div_toReal_sub_one_div_toReal_nonneg_of_le`), and it maps approximants to
+   approximants;
+ * **from the sup norm**: for an approximation scheme `T` of bounded continuous functions, the
+   uniform Besov space of `T` embeds into every `B^s_{p,q}` of the scheme of functions of `T`
+@@ -70,7 +70,7 @@ theorem besovNorm_inclusion_le (hp0 : p ≠ 0) (hpr : p ≤ r) (f : Lp ℂ r μ)
+       μ Set.univ ^ (1 / p.toReal - 1 / r.toReal) * S.besovNorm r s q f := by
+   refine InterpCouple.eNormPietsch_map_le
+     (Lp.inclusionOfExponentLeLinear (𝕜 := ℝ) μ hpr).toAddMonoidHom (lpCouple_norm1_zero S r)
+-    (ENNReal.rpow_ne_top_of_nonneg (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg hp0 hpr)
++    (ENNReal.rpow_ne_top_of_nonneg (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg_of_le hp0 hpr)
+       (measure_ne_top μ _)) (fun a => ?_) (fun a => lpCouple_norm1_inclusion_le hpr a) s q f
+   rw [lpCouple_norm0, lpCouple_norm0, mul_comm]
+   exact (Lp.eLpNorm_inclusionOfExponentLeLinear (𝕜 := ℝ) hpr a p).trans_le
+@@ -82,7 +82,7 @@ theorem MemBesov.inclusion (hp0 : p ≠ 0) (hpr : p ≤ r) {f : Lp ℂ r μ}
+     (hf : S.MemBesov r s q f) :
+     S.MemBesov p s q (Lp.inclusionOfExponentLeLinear (𝕜 := ℝ) μ hpr f) :=
+   (besovNorm_inclusion_le hp0 hpr f).trans_lt (ENNReal.mul_lt_top
+-    (ENNReal.rpow_lt_top_of_nonneg (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg hp0 hpr)
++    (ENNReal.rpow_lt_top_of_nonneg (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg_of_le hp0 hpr)
+       (measure_ne_top μ _)) hf)
+ 
+ /-- **Embedding of the uniform Besov space**: for an approximation scheme `T` of bounded
+diff --git a/FunctionSpaces/MeasureSpaces/Besov/Embeddings.lean b/FunctionSpaces/MeasureSpaces/Besov/Embeddings.lean
+index dbc7a47..2ceb7d5 100644
+--- a/FunctionSpaces/MeasureSpaces/Besov/Embeddings.lean
++++ b/FunctionSpaces/MeasureSpaces/Besov/Embeddings.lean
+@@ -92,7 +92,7 @@ theorem nearBestEmbeddingConst_hardy_ne_top {α s : ℝ} {r : ℝ≥0∞} (hαs
+     hardyConst ((s - α) * (min 1 r).toReal) (q / ENNReal.ofReal (min 1 r).toReal) ^
+       (1 / (min 1 r).toReal) ≠ ∞ :=
+   ENNReal.rpow_ne_top_of_nonneg (one_div_nonneg.2 ENNReal.toReal_nonneg)
+-    (ENNReal.hardyConst_ne_top (mul_pos (sub_pos.2 hαs) (ENNReal.toReal_min_one_pos hr0)) _)
++    (ENNReal.hardyConst_ne_top (mul_pos (sub_pos.2 hαs) (ENNReal.toReal_min_one_pos_of_ne_zero hr0)) _)
+ 
+ /-- The constant `nearBestEmbeddingConst C α s p r q` is finite for `C < ∞`, `α < s` and
+ `r ≠ 0`: Hardy's constant `hardyConst ((s - α) ρ_r) (q/ρ_r)` is finite since
+diff --git a/FunctionSpaces/MeasureSpaces/Besov/Nikolskii.lean b/FunctionSpaces/MeasureSpaces/Besov/Nikolskii.lean
+index 9e4cff1..b221cc7 100644
+--- a/FunctionSpaces/MeasureSpaces/Besov/Nikolskii.lean
++++ b/FunctionSpaces/MeasureSpaces/Besov/Nikolskii.lean
+@@ -79,11 +79,11 @@ open scoped ENNReal BoundedContinuousFunction
+ noncomputable def nikolskiiExponent (D : ℝ) (p r : ℝ≥0∞) : ℝ := D * (p.toReal⁻¹ - r.toReal⁻¹)
+ 
+ /-- `D(1/p - 1/r) ≥ 0` for `D ≥ 0` and `0 < p ≤ r ≤ ∞`, since then `1/r ≤ 1/p`
+-(`ENNReal.one_div_toReal_sub_one_div_toReal_nonneg`). -/
++(`ENNReal.one_div_toReal_sub_one_div_toReal_nonneg_of_le`). -/
+ theorem nikolskiiExponent_nonneg {D : ℝ} (hD : 0 ≤ D) {p r : ℝ≥0∞} (hp0 : p ≠ 0) (hpr : p ≤ r) :
+     0 ≤ nikolskiiExponent D p r :=
+   mul_nonneg hD (by
+-    simpa only [one_div] using ENNReal.one_div_toReal_sub_one_div_toReal_nonneg hp0 hpr)
++    simpa only [one_div] using ENNReal.one_div_toReal_sub_one_div_toReal_nonneg_of_le hp0 hpr)
+ 
+ /-- A natural number `m` above the Nikolskii exponent is at least `1`: for `D ≥ 0`,
+ `0 < p ≤ r ≤ ∞` and `m ∈ ℕ` with `m > D(1/p - 1/r)`, `m ≥ 1`, since the exponent is
+diff --git a/FunctionSpaces/MeasureSpaces/SchemeLpCouple.lean b/FunctionSpaces/MeasureSpaces/SchemeLpCouple.lean
+index 47eb2eb..3f0d8b2 100644
+--- a/FunctionSpaces/MeasureSpaces/SchemeLpCouple.lean
++++ b/FunctionSpaces/MeasureSpaces/SchemeLpCouple.lean
+@@ -144,7 +144,7 @@ theorem isQuasiNormed_lpCouple : (lpCouple S p).IsQuasiNormed (LpAddConst p) whe
+     rw [lpCouple_norm0, lpCouple_norm0, lpCouple_norm0, eLpNorm_congr_ae (Lp.coeFn_add f g)]
+     exact eLpNorm_add_le' p
+   norm1_add_le f g :=
+-    (lpCouple_norm1_add_le f g).trans (le_mul_of_one_le_left' (ENNReal.one_le_LpAddConst p))
++    (lpCouple_norm1_add_le f g).trans (le_mul_of_one_le_left' (ENNReal.LpAddConst_one_le p))
+ 
+ /-! ### Errors of best approximation and near-best approximants -/
+ 
+@@ -192,7 +192,8 @@ theorem exists_inclusion_eq_eNormDyadic_le (hpr : p ≤ r) {q : ℝ≥0∞} (hq0
+     simpa only [ENNReal.dyadicWeight_zero_right, one_mul] using
+       ENNReal.le_lqNorm hq0 (fun k => dyadicWeight t k * eLpNorm (⇑f - ⇑(b k)) r μ) 0
+   have hfr : MemLp f r μ := by
+-    have hfb : MemLp (⇑f - ⇑(b 0)) r μ := hx0.trans_lt hX.lt_top
++    have hfb : MemLp (⇑f - ⇑(b 0)) r μ :=
++      memLp_iff_eLpNorm_of_isFiniteMeasure.2 (hx0.trans_lt hX.lt_top)
+     simpa only [sub_add_cancel] using hfb.add ((Lp.memLp (b 0)).mono_exponent le_top)
+   have hg : ⇑(hfr.toLp f) =ᵐ[μ] f := hfr.coeFn_toLp
+   refine ⟨hfr.toLp f, ?_, ?_⟩
+diff --git a/FunctionSpaces/Rd/Approximation/BandInverse.lean b/FunctionSpaces/Rd/Approximation/BandInverse.lean
+index b543779..75243c2 100644
+--- a/FunctionSpaces/Rd/Approximation/BandInverse.lean
++++ b/FunctionSpaces/Rd/Approximation/BandInverse.lean
+@@ -217,9 +217,9 @@ theorem enorm_fwdDiffL2_toLp_le (v : V) (G : 𝓢(V, ℂ)) :
+     ‖fwdDiffL2 V v (G.toLp 2)‖ₑ ≤ ‖(∂_{v} G : 𝓢(V, ℂ)).toLp 2‖ₑ := by
+   have hG : fwdDiff v ((G.toLp 2 : Lp ℂ 2 (volume : Measure V)) : V → ℂ) =ᵐ[volume]
+       fwdDiff v (G : V → ℂ) :=
+-    higherDiff_congr_ae (G.coeFn_toLp 2 volume) 1 v
++    higherDiff_congr_ae (G.coeFn_toLp (p := 2) (by norm_num) volume) 1 v
+   rw [enorm_fwdDiffL2, eLpNorm_congr_ae hG, Lp.eNorm_def,
+-    eLpNorm_congr_ae ((∂_{v} G : 𝓢(V, ℂ)).coeFn_toLp 2 volume)]
++    eLpNorm_congr_ae ((∂_{v} G : 𝓢(V, ℂ)).coeFn_toLp (p := 2) (by norm_num) volume)]
+   exact eLpNorm_fwdDiff_schwartz_le v G
+ 
+ /-! ### Higher differences of Schwartz functions -/
+diff --git a/FunctionSpaces/Rd/Differences/SobolevSlobodeckij.lean b/FunctionSpaces/Rd/Differences/SobolevSlobodeckij.lean
+index 4addd80..bd5ffee 100644
+--- a/FunctionSpaces/Rd/Differences/SobolevSlobodeckij.lean
++++ b/FunctionSpaces/Rd/Differences/SobolevSlobodeckij.lean
+@@ -57,7 +57,7 @@ namespace ENNReal
+ theorem rpow_le_rpow_add_rpow_of_le_of_le {x l u : ℝ≥0∞} (hl : l ≤ x) (hu : x ≤ u) (b : ℝ) :
+     x ^ b ≤ l ^ b + u ^ b := by
+   rcases le_total b 0 with hb | hb
+-  · exact (ENNReal.rpow_le_rpow_of_nonpos hl hb).trans le_self_add
++  · exact (ENNReal.rpow_antitone_of_nonpos_apply hl hb).trans le_self_add
+   · exact (ENNReal.rpow_le_rpow hu hb).trans le_add_self
+ 
+ end ENNReal
+@@ -367,7 +367,7 @@ theorem setLIntegral_compl_ball_inter_dyadicShell_le {a : ℝ} (ha : 0 ≤ a) {R
+       · simpa [mem_ball_zero_iff] using hz1
+       · exact hi
+     rw [← ofReal_norm]
+-    exact ENNReal.rpow_le_rpow_of_nonpos (ENNReal.ofReal_le_ofReal hle) (neg_nonpos.2 ha)
++    exact ENNReal.rpow_antitone_of_nonpos_apply (ENNReal.ofReal_le_ofReal hle) (neg_nonpos.2 ha)
+   have hR0 : ENNReal.ofReal R ≠ 0 := (ENNReal.ofReal_pos.2 hR).ne'
+   calc ∫⁻ z in (ball (0 : V) R)ᶜ ∩ dyadicShell R i, ‖z‖ₑ ^ (-a)
+       ≤ ∫⁻ _ in (ball (0 : V) R)ᶜ ∩ dyadicShell R i, ENNReal.ofReal (2 ^ i * R) ^ (-a) :=
+diff --git a/FunctionSpaces/Rd/SingularIntegrals/ConvolutionAdjoint.lean b/FunctionSpaces/Rd/SingularIntegrals/ConvolutionAdjoint.lean
+index e25dd5a..e3f696c 100644
+--- a/FunctionSpaces/Rd/SingularIntegrals/ConvolutionAdjoint.lean
++++ b/FunctionSpaces/Rd/SingularIntegrals/ConvolutionAdjoint.lean
+@@ -278,8 +278,8 @@ theorem integral_conv_lineDerivOp_mul {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p 
+     ∫ x, conv (∂_{v} η : 𝓢(V, ℂ)) f volume x * u x =
+       -∫ x, conv η f volume x * (∂_{v} u : 𝓢(V, ℂ)) x := by
+   have := ENNReal.HolderConjugate.conjExponent hp1
+-  rw [integral_conv_mul (q := p.conjExponent) hp (∂_{v} η).integrable hf (u.memLp _),
+-    integral_conv_mul (q := p.conjExponent) hp η.integrable hf ((∂_{v} u).memLp _),
++  rw [integral_conv_mul (q := p.conjExponent) hp (∂_{v} η).integrable hf (u.memLp _ (ENNReal.HolderConjugate.ne_zero p.conjExponent p)),
++    integral_conv_mul (q := p.conjExponent) hp η.integrable hf ((∂_{v} u).memLp _ (ENNReal.HolderConjugate.ne_zero p.conjExponent p)),
+     ← integral_neg]
+   congr 1
+   funext y
+diff --git a/FunctionSpaces/Rd/Sobolev/CriticalSobolevEmbedding.lean b/FunctionSpaces/Rd/Sobolev/CriticalSobolevEmbedding.lean
+index 386451c..8ee964b 100644
+--- a/FunctionSpaces/Rd/Sobolev/CriticalSobolevEmbedding.lean
++++ b/FunctionSpaces/Rd/Sobolev/CriticalSobolevEmbedding.lean
+@@ -178,7 +178,7 @@ theorem eLpNorm_tsum_dyadicWeight_enorm_blockFun_le [Nontrivial V] (hp₀₁ : p
+           (ENNReal.rpow_le_rpow hB (sub_nonneg.2 hθ1.le)))) le_rfl
+     _ = criticalEmbeddingConst V p₀ p₁ * T := by
+         rw [criticalEmbeddingConst, mul_assoc, mul_assoc, mul_assoc, mul_comm (T ^ (1 - θ)),
+-          ENNReal.rpow_mul_rpow_one_sub hθ0.le hθ1.le]
++          ENNReal.rpow_mul_rpow_one_sub_of_mem_Icc hθ0.le hθ1.le]
+ 
+ /-! ### The embeddings -/
+ 
+diff --git a/FunctionSpaces/Rd/Sobolev/SobolevTwoLittlewoodPaley.lean b/FunctionSpaces/Rd/Sobolev/SobolevTwoLittlewoodPaley.lean
+index 57d4e4c..f0b86b2 100644
+--- a/FunctionSpaces/Rd/Sobolev/SobolevTwoLittlewoodPaley.lean
++++ b/FunctionSpaces/Rd/Sobolev/SobolevTwoLittlewoodPaley.lean
+@@ -133,12 +133,12 @@ theorem fourier_convLp_toLp {K : V → ℂ} (hK : Integrable K) (φ : 𝓢(V, 
+   have hF : ((𝓕 (φ.toLp 2 (volume : Measure V)) : Lp ℂ 2 (volume : Measure V)) : V → ℂ)
+       =ᵐ[volume] 𝓕 (φ : V → ℂ) := by
+     rw [SchwartzMap.toLp_fourier_eq, ← SchwartzMap.fourier_coe]
+-    exact (𝓕 φ).coeFn_toLp 2 volume
++    exact (𝓕 φ).coeFn_toLp (p := 2) (by norm_num) volume
+   calc ∫ x, 𝓕 u x • (convLp two_ne_top hK (φ.toLp 2 (volume : Measure V)) : V → ℂ) x
+       = ∫ x, 𝓕 u x • conv K φ volume x := by
+         refine integral_congr_ae ?_
+         filter_upwards [convLp_apply_ae two_ne_top hK (φ.toLp 2 volume)] with x hx
+-        rw [hx, conv_congr_ae (φ.coeFn_toLp 2 volume)]
++        rw [hx, conv_congr_ae (φ.coeFn_toLp (p := 2) (by norm_num) volume)]
+     _ = ∫ x, u x • 𝓕 (conv K φ volume) x := integral_fourier_smul_eq_of_integrable u hc
+     _ = ∫ x, u x • (𝓕 K x * 𝓕 (φ : V → ℂ) x) := by
+         congr 1
+@@ -550,7 +550,7 @@ theorem memLp_besselWeight_mul_fourier (s : ℝ) (f : Lp ℂ 2 (volume : Measure
+       (fun ξ => (besselWeight s ξ : ℂ) * (𝓕 f : Lp ℂ 2 (volume : Measure V)) ξ) volume :=
+     (hasTemperateGrowth_besselWeight s).1.continuous.aestronglyMeasurable.mul
+       (Lp.aestronglyMeasurable _)
+-  refine memLp_iff.2 ?_
++  refine (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 ?_
+   rw [eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top two_ne_zero two_ne_top hm]
+   simpa [eNorm_mul, mul_pow, enorm_besselWeight, ENNReal.rpow_two] using hf
+ 
+diff --git a/FunctionSpaces/Rd/Sobolev/WeakDerivatives.lean b/FunctionSpaces/Rd/Sobolev/WeakDerivatives.lean
+index 08b44ba..640ff11 100644
+--- a/FunctionSpaces/Rd/Sobolev/WeakDerivatives.lean
++++ b/FunctionSpaces/Rd/Sobolev/WeakDerivatives.lean
+@@ -530,10 +530,10 @@ theorem eLpNorm_testFunction_smul_le {p : ℝ≥0∞} (hp : 1 ≤ p) (φ : 𝓓(
+ /-- If `‖h_i - h‖_{L_p(μ)} → 0` and `h ∈ L_p(μ)`, then eventually every `h_i` lies in `L_p(μ)`:
+ `h_i = (h_i - h) + h` with `‖h_i - h‖_p < 1` eventually. -/
+ theorem eventually_memLp_of_tendsto {α : Type*} [MeasurableSpace α] {p : ℝ≥0∞} {μ : Measure α}
+-    {ι : Type*} {l : Filter ι} {hs : ι → α → ℂ} {h : α → ℂ} (hh : MemLp h p μ)
++    {ι : Type*} {l : Filter ι} {hs : ι → α → ℂ} {h : α → ℂ} (hp : p ≠ 0) (hh : MemLp h p μ)
+     (hlim : Tendsto (fun i => eLpNorm (hs i - h) p μ) l (𝓝 0)) : ∀ᶠ i in l, MemLp (hs i) p μ := by
+   filter_upwards [hlim.eventually (gt_mem_nhds zero_lt_one)] with i hi
+-  have hd : MemLp (hs i - h) p μ := memLp_iff.2 (hi.trans ENNReal.one_lt_top)
++  have hd : MemLp (hs i - h) p μ := (memLp_iff_eLpNorm_of_ne_zero hp).2 (hi.trans ENNReal.one_lt_top)
+   simpa using hd.add hh
+ 
+ /-- **Convergence in `L_p(Ω)` gives convergence of the pairings with a test function**: if
+@@ -577,8 +577,8 @@ theorem HasWeakLineDeriv.of_tendsto {p r : ℝ≥0∞} (hp : 1 ≤ p) (hr : 1 
+     HasWeakLineDeriv Ω v f g := by
+   refine (hasWeakLineDeriv_iff_integral (locallyIntegrableOn_of_memLp hp hf)
+     (locallyIntegrableOn_of_memLp hr hg)).2 fun φ => ?_
+-  have hfs := eventually_memLp_of_tendsto hf hlf
+-  have hgs := eventually_memLp_of_tendsto hg hlg
++  have hfs := eventually_memLp_of_tendsto (zero_lt_one.trans_le hp).ne' hf hlf
++  have hgs := eventually_memLp_of_tendsto (zero_lt_one.trans_le hr).ne' hg hlg
+   refine tendsto_nhds_unique (tendsto_integral_testFunction_smul hr φ hgs hg hlg) ?_
+   have hlim := (tendsto_integral_testFunction_smul hp (∂^{v} φ) hfs hf hlf).const_smul
+     ((-1 : ℝ) ^ k)
+@@ -665,9 +665,9 @@ theorem hasWeakLineDeriv_schwartz (Ω : Opens V) (η : 𝓢(V, ℂ)) (v : Fin k
+     (iteratedLineDerivOp_toLp_eq (p := 2) (r := 2) η v)
+   refine (h.congr_ae ?_ ?_).mono le_top
+   · rw [volume_restrict_top]
+-    exact η.coeFn_toLp 2 volume
++    exact η.coeFn_toLp (p := 2) (by norm_num) volume
+   · rw [volume_restrict_top]
+-    exact (∂^{v} η).coeFn_toLp 2 volume
++    exact (∂^{v} η).coeFn_toLp (p := 2) (by norm_num) volume
+ 
+ /-- **Sobolev spaces by tempered distributions**: `f ∈ L_p(V)` lies in `W^m_p(V)` iff for every
+ order `k ≤ m` and all directions `v`, the tempered derivative `∂^v f` is an `L_p(V)` function
+diff --git a/FunctionSpaces/Torus/EuclideanConvolution.lean b/FunctionSpaces/Torus/EuclideanConvolution.lean
+index 4adcf0f..c2289c1 100644
+--- a/FunctionSpaces/Torus/EuclideanConvolution.lean
++++ b/FunctionSpaces/Torus/EuclideanConvolution.lean
+@@ -142,13 +142,13 @@ theorem mFourier_neg_quotientProj (m : d → ℤ) (y : EuclideanSpace ℝ d) :
+     mFourier m (-quotientProj y) =
+       Complex.exp (↑(-2 * π * inner ℝ y (latticeVec m)) * Complex.I) := by
+   rw [← map_neg]
+-  have h : ∀ i, fourier (m i) (quotientProj (-y) i) =
++  have h : ∀ i, AddCircle.fourier (m i) (quotientProj (-y) i) =
+       Complex.exp (↑(-2 * π * (y i * m i)) * Complex.I) := fun i => by
+-    rw [quotientProj_apply, fourier_coe_apply, PiLp.neg_apply]
++    rw [quotientProj_apply, AddCircle.fourier_coe_apply, PiLp.neg_apply]
+     congr 1
+     push_cast
+     ring
+-  show ∏ i, fourier (m i) (quotientProj (-y) i) = _
++  show ∏ i, AddCircle.fourier (m i) (quotientProj (-y) i) = _
+   simp only [h]
+   rw [← Complex.exp_sum]
+   congr 1
+@@ -210,7 +210,8 @@ theorem eLpNorm_periodicEconv_le {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ 
+ theorem memLp_periodicEconv {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) {Φ : EuclideanSpace ℝ d → ℂ}
+     (hΦ : Integrable Φ) {f : UnitAddTorus d → ℂ} (hf : Measurable f)
+     (hfp : MemLp f p volume) : MemLp (periodicEconv Φ f) p volume :=
+-  (eLpNorm_periodicEconv_le hp1 hp hΦ hf).trans_lt (ENNReal.mul_lt_top hΦ.2 hfp)
++  memLp_iff_eLpNorm_of_isFiniteMeasure.2
++    ((eLpNorm_periodicEconv_le hp1 hp hΦ hf).trans_lt (ENNReal.mul_lt_top hΦ.2 hfp.eLpNorm_lt_top))
+ 
+ /-- **The convolution integral converges absolutely almost everywhere** for `f ∈ L_1(𝕋)`:
+ `∫∫ |Φ(y)| |f(t - π y)| dy dt = ‖Φ‖_1 ‖f‖_1` by Tonelli's theorem. -/
+diff --git a/FunctionSpaces/Torus/Modulus.lean b/FunctionSpaces/Torus/Modulus.lean
+index 55d16e6..0f056b6 100644
+--- a/FunctionSpaces/Torus/Modulus.lean
++++ b/FunctionSpaces/Torus/Modulus.lean
+@@ -165,17 +165,17 @@ theorem norm_exp_I_mul_sub_one_sq (x : ℝ) :
+ 
+ /-- The character `e_a` at the point `u ∈ ℝ` of the circle is `exp(2πi a u)`. -/
+ theorem fourier_coe_eq_exp (a : ℤ) (u : ℝ) :
+-    fourier a (u : UnitAddCircle) = Complex.exp (Complex.I * ((2 * π * a * u : ℝ) : ℂ)) := by
+-  rw [fourier_coe_apply]; congr 1; push_cast; ring
++    AddCircle.fourier a (u : UnitAddCircle) = Complex.exp (Complex.I * ((2 * π * a * u : ℝ) : ℂ)) := by
++  rw [AddCircle.fourier_coe_apply]; congr 1; push_cast; ring
+ 
+ /-- `|e_a(u) - 1|² = 2 - 2 cos(2π a u)`. -/
+ theorem norm_fourier_sub_one_sq (a : ℤ) (u : ℝ) :
+-    ‖fourier a (u : UnitAddCircle) - 1‖ ^ 2 = 2 - 2 * Real.cos (2 * π * a * u) := by
++    ‖AddCircle.fourier a (u : UnitAddCircle) - 1‖ ^ 2 = 2 - 2 * Real.cos (2 * π * a * u) := by
+   rw [fourier_coe_eq_exp, norm_exp_I_mul_sub_one_sq]
+ 
+ /-- `∫_0^t |e^(2πiau) - 1|² du = 2t - sin(2πat)/(πa)` for `a ≠ 0`. -/
+ theorem integral_norm_fourier_sub_one_sq (a : ℤ) (ha : a ≠ 0) (t : ℝ) :
+-    ∫ u in (0 : ℝ)..t, ‖fourier a (u : UnitAddCircle) - 1‖ ^ 2 =
++    ∫ u in (0 : ℝ)..t, ‖AddCircle.fourier a (u : UnitAddCircle) - 1‖ ^ 2 =
+       2 * t - Real.sin (2 * π * a * t) / (π * a) := by
+   have ha' : (a : ℝ) ≠ 0 := by exact_mod_cast ha
+   have hc : 2 * π * (a : ℝ) ≠ 0 := by positivity
+@@ -190,7 +190,7 @@ theorem integral_norm_fourier_sub_one_sq (a : ℤ) (ha : a ≠ 0) (t : ℝ) :
+ /-- **The averaged multiplier is large at high frequencies**: for `|a| t ≥ 1`,
+ `t ≤ ∫_0^t |e^(2πiau) - 1|² du`. -/
+ theorem le_integral_norm_fourier_sub_one_sq (a : ℤ) {t : ℝ} (hat : 1 ≤ |(a : ℝ)| * t) :
+-    t ≤ ∫ u in (0 : ℝ)..t, ‖fourier a (u : UnitAddCircle) - 1‖ ^ 2 := by
++    t ≤ ∫ u in (0 : ℝ)..t, ‖AddCircle.fourier a (u : UnitAddCircle) - 1‖ ^ 2 := by
+   have ha : a ≠ 0 := by rintro rfl; simp at hat; linarith
+   have ha' : 0 < |(a : ℝ)| := abs_pos.2 (by exact_mod_cast ha)
+   rw [integral_norm_fourier_sub_one_sq a ha t]
+@@ -205,13 +205,13 @@ theorem le_integral_norm_fourier_sub_one_sq (a : ℤ) {t : ℝ} (hat : 1 ≤ |(a
+ /-- The averaged multiplier in `ℝ≥0∞`, over `(0, t]`. -/
+ theorem ofReal_le_lintegral_enorm_fourier_sub_one_sq (a : ℤ) {t : ℝ} (ht : 0 ≤ t)
+     (hat : 1 ≤ |(a : ℝ)| * t) :
+-    ENNReal.ofReal t ≤ ∫⁻ u in Ioc 0 t, ‖fourier a (u : UnitAddCircle) - 1‖ₑ ^ 2 := by
+-  have hcont : Continuous fun u : ℝ => ‖fourier a (u : UnitAddCircle) - 1‖ ^ 2 :=
+-    (((fourier a).continuous.comp continuous_quotient_mk').sub continuous_const).norm.pow 2
+-  have hint : IntegrableOn (fun u : ℝ => ‖fourier a (u : UnitAddCircle) - 1‖ ^ 2) (Ioc 0 t) :=
++    ENNReal.ofReal t ≤ ∫⁻ u in Ioc 0 t, ‖AddCircle.fourier a (u : UnitAddCircle) - 1‖ₑ ^ 2 := by
++  have hcont : Continuous fun u : ℝ => ‖AddCircle.fourier a (u : UnitAddCircle) - 1‖ ^ 2 :=
++    (((AddCircle.fourier a).continuous.comp continuous_quotient_mk').sub continuous_const).norm.pow 2
++  have hint : IntegrableOn (fun u : ℝ => ‖AddCircle.fourier a (u : UnitAddCircle) - 1‖ ^ 2) (Ioc 0 t) :=
+     (hcont.integrableOn_Icc).mono_set Ioc_subset_Icc_self
+-  have heq : (fun u : ℝ => ‖fourier a (u : UnitAddCircle) - 1‖ₑ ^ 2) =
+-      fun u : ℝ => ENNReal.ofReal (‖fourier a (u : UnitAddCircle) - 1‖ ^ 2) := by
++  have heq : (fun u : ℝ => ‖AddCircle.fourier a (u : UnitAddCircle) - 1‖ₑ ^ 2) =
++      fun u : ℝ => ENNReal.ofReal (‖AddCircle.fourier a (u : UnitAddCircle) - 1‖ ^ 2) := by
+     funext u; rw [← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)]
+   rw [heq, ← ofReal_integral_eq_lintegral_ofReal hint (Filter.Eventually.of_forall fun _ => by positivity),
+     ← intervalIntegral.integral_of_le ht]
+@@ -219,7 +219,7 @@ theorem ofReal_le_lintegral_enorm_fourier_sub_one_sq (a : ℤ) {t : ℝ} (ht : 0
+ 
+ /-- On a coordinate axis, `e_k(u eᵢ) = e^(2πi kᵢ u)`. -/
+ theorem mFourier_apply_single [DecidableEq d] (k : d → ℤ) (i : d) (u : UnitAddCircle) :
+-    mFourier k (Pi.single i u) = fourier (k i) u := by
++    mFourier k (Pi.single i u) = AddCircle.fourier (k i) u := by
+   simp only [mFourier, ContinuousMap.coe_mk]
+   rw [Finset.prod_eq_single i (fun j _ hj => by simp [Pi.single_eq_of_ne hj]) (by simp)]
+   simp
+@@ -256,17 +256,17 @@ theorem approxError_sq_le_card_mul_periodicModulus_sq {n : ℕ} (hn : 1 ≤ n)
+   set ω := periodicModulus f t
+   set c : (d → ℤ) → ℝ≥0∞ := fun k => ‖mFourierCoeff f k‖ₑ ^ 2
+   set I : d → (d → ℤ) → ℝ≥0∞ := fun i k =>
+-    ∫⁻ u in Ioc 0 t, ‖fourier (k i) (u : UnitAddCircle) - 1‖ₑ ^ 2
++    ∫⁻ u in Ioc 0 t, ‖AddCircle.fourier (k i) (u : UnitAddCircle) - 1‖ₑ ^ 2
+   -- averaging in one coordinate direction
+   have hdir : ∀ i, ∑' k, c k * I i k ≤ ω ^ 2 * ENNReal.ofReal t := by
+     intro i
+     have hmeas : ∀ k, AEMeasurable
+-        (fun u : ℝ => ‖fourier (k i) (u : UnitAddCircle) - 1‖ₑ ^ 2 * c k)
++        (fun u : ℝ => ‖AddCircle.fourier (k i) (u : UnitAddCircle) - 1‖ₑ ^ 2 * c k)
+         (volume.restrict (Ioc 0 t)) := fun k =>
+-      (Measurable.mul_const ((((fourier (k i)).continuous.comp continuous_quotient_mk').sub
++      (Measurable.mul_const ((((AddCircle.fourier (k i)).continuous.comp continuous_quotient_mk').sub
+         continuous_const).measurable.eNorm.pow_const 2) _).aemeasurable
+     calc ∑' k, c k * I i k
+-        = ∫⁻ u in Ioc 0 t, ∑' k, ‖fourier (k i) (u : UnitAddCircle) - 1‖ₑ ^ 2 * c k := by
++        = ∫⁻ u in Ioc 0 t, ∑' k, ‖AddCircle.fourier (k i) (u : UnitAddCircle) - 1‖ₑ ^ 2 * c k := by
+           rw [lintegral_tsum hmeas]
+           congr 1; funext k
+           rw [lintegral_mul_const' _ _ (ENNReal.pow_ne_top eNorm_ne_top), mul_comm]
+diff --git a/FunctionSpaces/Torus/PeriodicLift.lean b/FunctionSpaces/Torus/PeriodicLift.lean
+index 39d4603..a265002 100644
+--- a/FunctionSpaces/Torus/PeriodicLift.lean
++++ b/FunctionSpaces/Torus/PeriodicLift.lean
+@@ -370,7 +370,8 @@ theorem eLpNorm_indicator_tripleBox {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠
+ theorem memLp_indicator_tripleBox_comp_quotientProj {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+     {f : UnitAddTorus d → ℂ} (hf : MemLp f p volume) :
+     MemLp (tripleBox.indicator (f ∘ quotientProj)) p volume := by
+-  rw [memLp_iff, eLpNorm_indicator_tripleBox_comp_quotientProj hp0 hp hf.aestronglyMeasurable]
+-  exact ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity) (by norm_num)) hf
++  rw [memLp_iff_eLpNorm_of_ne_zero hp0,
++    eLpNorm_indicator_tripleBox_comp_quotientProj hp0 hp hf.aestronglyMeasurable]
++  exact ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity) (by norm_num)) hf.eLpNorm_lt_top
+ 
+ end Torus
+diff --git a/FunctionSpaces/Torus/Translation.lean b/FunctionSpaces/Torus/Translation.lean
+index d691c5e..969f3d8 100644
+--- a/FunctionSpaces/Torus/Translation.lean
++++ b/FunctionSpaces/Torus/Translation.lean
+@@ -7,6 +7,7 @@ module
+ 
+ public import FunctionSpaces.Torus.Coefficients
+ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
++import Mathlib.MeasureTheory.Group.Integral
+ 
+ /-!
+ # Translations on the torus and their Fourier coefficients
+@@ -39,12 +40,12 @@ variable {d : Type*} [Fintype d]
+ 
+ /-- `|e^(2πinx) - 1| ≤ 2π |n| ‖x‖` on the circle. -/
+ theorem norm_fourier_sub_one_le (n : ℤ) (x : UnitAddCircle) :
+-    ‖fourier n x - 1‖ ≤ 2 * π * |(n : ℝ)| * ‖x‖ := by
++    ‖AddCircle.fourier n x - 1‖ ≤ 2 * π * |(n : ℝ)| * ‖x‖ := by
+   induction x using QuotientAddGroup.induction_on with
+   | H y =>
+   set θ : ℝ := 2 * π * n * (y - round y)
+-  have hfy : fourier n (y : UnitAddCircle) = Complex.exp (Complex.I * θ) := by
+-    rw [fourier_coe_apply]
++  have hfy : AddCircle.fourier n (y : UnitAddCircle) = Complex.exp (Complex.I * θ) := by
++    rw [AddCircle.fourier_coe_apply]
+     have h1 : 2 * π * Complex.I * n * y / (1 : ℝ) =
+         Complex.I * θ + ((n * round y : ℤ) : ℂ) * (2 * π * Complex.I) := by
+       simp only [θ]; push_cast; ring
+@@ -73,10 +74,10 @@ theorem norm_prod_sub_one_le {ι : Type*} (s : Finset ι) (a : ι → ℂ) (ha :
+ /-- **The Fourier multiplier of a translation**: `|e_k(h) - 1| ≤ 2π · d · deg k · ‖h‖`. -/
+ theorem norm_mFourier_sub_one_le (k : d → ℤ) (h : UnitAddTorus d) :
+     ‖mFourier k h - 1‖ ≤ 2 * π * Fintype.card d * trigDeg k * ‖h‖ := by
+-  have h1 : ‖mFourier k h - 1‖ ≤ ∑ i, ‖fourier (k i) (h i) - 1‖ :=
+-    norm_prod_sub_one_le Finset.univ _ fun i => by simp [fourier_apply, Circle.norm_coe]
++  have h1 : ‖mFourier k h - 1‖ ≤ ∑ i, ‖AddCircle.fourier (k i) (h i) - 1‖ :=
++    norm_prod_sub_one_le Finset.univ _ fun i => by simp [AddCircle.fourier_apply, Circle.norm_coe]
+   refine h1.trans ?_
+-  calc ∑ i, ‖fourier (k i) (h i) - 1‖ ≤ ∑ _i : d, 2 * π * (trigDeg k : ℝ) * ‖h‖ := by
++  calc ∑ i, ‖AddCircle.fourier (k i) (h i) - 1‖ ≤ ∑ _i : d, 2 * π * (trigDeg k : ℝ) * ‖h‖ := by
+         refine Finset.sum_le_sum fun i _ => (norm_fourier_sub_one_le (k i) (h i)).trans ?_
+         gcongr
+         · rw [← Int.cast_abs, ← Int.natCast_natAbs]; exact_mod_cast natAbs_le_trigDeg k i
+@@ -87,7 +88,7 @@ theorem norm_mFourier_sub_one_le (k : d → ℤ) (h : UnitAddTorus d) :
+ /-- A trigonometric monomial is a character: `e_k(x + h) = e_k(x) e_k(h)`. -/
+ theorem mFourier_add_apply (k : d → ℤ) (x h : UnitAddTorus d) :
+     mFourier k (x + h) = mFourier k x * mFourier k h := by
+-  simp only [mFourier, ContinuousMap.coe_mk, Pi.add_apply, fourier_apply, smul_add,
++  simp only [mFourier, ContinuousMap.coe_mk, Pi.add_apply, AddCircle.fourier_apply, smul_add,
+     AddCircle.toCircle_add, Circle.coe_mul, Finset.prod_mul_distrib]
+ 
+ /-- `e_k(0) = 1`. -/
+@@ -97,7 +98,7 @@ theorem mFourier_apply_zero (k : d → ℤ) : mFourier k (0 : UnitAddTorus d) =
+ 
+ /-- `e_{-k}(-h) = e_k(h)`. -/
+ theorem mFourier_neg_neg (k : d → ℤ) (h : UnitAddTorus d) : mFourier (-k) (-h) = mFourier k h := by
+-  simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, fourier_apply, neg_smul_neg]
++  simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, AddCircle.fourier_apply, neg_smul_neg]
+ 
+ open ComplexConjugate in
+ /-- `e_m(x - y) = e_m(x) conj(e_m(y))`, since `e_m(-y) = e_{-m}(y) = conj(e_m(y))` (Mathlib's
+diff --git a/FunctionSpaces/Wavelets/Examples/HaarQuasiBanach.lean b/FunctionSpaces/Wavelets/Examples/HaarQuasiBanach.lean
+index 81075d9..8613473 100644
+--- a/FunctionSpaces/Wavelets/Examples/HaarQuasiBanach.lean
++++ b/FunctionSpaces/Wavelets/Examples/HaarQuasiBanach.lean
+@@ -669,7 +669,7 @@ theorem eLpNorm_one_le_eNormDyadic (hp0 : p ≠ 0) (hp1 : p ≤ 1) (hs : 1 / p.t
+   have hC0 : stepCoupleEmbedConst p s q ≠ 0 := mul_ne_zero (mul_ne_zero
+     (ENNReal.rpow_pos two_pos ENNReal.ofNat_ne_top).ne'
+       (ne_of_gt (lt_of_lt_of_le one_pos le_self_add)))
+-    (mul_ne_zero (ne_of_gt (lt_of_lt_of_le one_pos (ENNReal.one_le_LpAddConst q)))
++    (mul_ne_zero (ne_of_gt (lt_of_lt_of_le one_pos (ENNReal.LpAddConst_one_le q)))
+       (ne_of_gt (lt_of_lt_of_le one_pos le_self_add)))
+   rcases eq_or_ne N ∞ with hN | hN
+   · rw [hN, ENNReal.mul_top hC0]

@@ -1,0 +1,352 @@
+--- a/HarmonicAnalysis/VectorValued/Defs.lean
++++ b/HarmonicAnalysis/VectorValued/Defs.lean
+@@ -62,7 +62,7 @@
+ space. -/
+ noncomputable def circPoly {V : Type*} [AddCommMonoid V] [Module ℂ V] (c : ℤ →₀ V)
+     (t : UnitAddCircle) : V :=
+-  c.sum fun n x => fourier n t • x
++  c.sum fun n x => AddCircle.fourier n t • x
+ 
+ -- END SHARED DEFINITIONS: circle
+ 
+--- a/HarmonicAnalysis/VectorValued/CircPoly.lean
++++ b/HarmonicAnalysis/VectorValued/CircPoly.lean
+@@ -34,7 +34,7 @@
+ 
+ /-- The trigonometric polynomial `e_k x`. -/
+ theorem circPoly_single (k : ℤ) (x : V) (t : UnitAddCircle) :
+-    circPoly (Finsupp.single k x) t = fourier k t • x :=
++    circPoly (Finsupp.single k x) t = AddCircle.fourier k t • x :=
+   Finsupp.sum_single_index (smul_zero _)
+ 
+ /-- The sum of two trigonometric polynomials. -/
+@@ -67,7 +67,7 @@
+   have hinj : Function.Injective fun (k : ℤ) (_ : Unit) => k := fun k l h => congrFun h ()
+   rw [trigPoly, Finsupp.sum_mapDomain_index_inj hinj, circPoly]
+   refine Finsupp.sum_congr fun k _ => ?_
+-  have h : UnitAddTorus.mFourier (fun _ : Unit => k) (fun _ => t) = fourier k t := by
++  have h : UnitAddTorus.mFourier (fun _ : Unit => k) (fun _ => t) = AddCircle.fourier k t := by
+     simp [UnitAddTorus.mFourier]
+   rw [h, smul_eq_mul, mul_comm]
+ 
+@@ -77,8 +77,8 @@
+ 
+ /-- `e_k = e_1^k`. -/
+ theorem fourier_natCast {T : ℝ} (k : ℕ) (t : AddCircle T) :
+-    (fourier (k : ℤ) t : ℂ) = fourier 1 t ^ k := by
+-  rw [fourier_apply, fourier_one, natCast_zsmul, toCircle_nsmul, Circle.coe_pow]
++    (AddCircle.fourier (k : ℤ) t : ℂ) = AddCircle.fourier 1 t ^ k := by
++  rw [AddCircle.fourier_apply, AddCircle.fourier_one, natCast_zsmul, toCircle_nsmul, Circle.coe_pow]
+ 
+ /-- Continuous functions on the circle are integrable. -/
+ theorem integrable_haar_of_continuous {T : ℝ} [Fact (0 < T)] {E : Type*} [NormedAddCommGroup E]
+@@ -90,26 +90,26 @@
+ /-- Trigonometric polynomials are continuous. -/
+ theorem continuous_circPoly (c : ℤ →₀ X) : Continuous (circPoly c) := by
+   unfold circPoly Finsupp.sum
+-  exact continuous_finsetSum _ fun n _ => (map_continuous (fourier n)).smul continuous_const
++  exact continuous_finsetSum _ fun n _ => (map_continuous (AddCircle.fourier n)).smul continuous_const
+ 
+ /-- Trigonometric polynomials are in `L^r`. -/
+ theorem memLp_circPoly (c : ℤ →₀ X) (r : ℝ≥0∞) : MemLp (circPoly c) r haarAddCircle :=
+   (continuous_circPoly c).memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+ 
+ /-- The characters `e_k` have modulus `1`. -/
+-theorem norm_fourier_apply_eq_one (k : ℤ) (t : UnitAddCircle) : ‖fourier k t‖ = 1 := by
+-  rw [fourier_apply, Circle.norm_coe]
++theorem norm_fourier_apply_eq_one (k : ℤ) (t : UnitAddCircle) : ‖AddCircle.fourier k t‖ = 1 := by
++  rw [AddCircle.fourier_apply, Circle.norm_coe]
+ 
+ /-- The Fourier coefficients of a trigonometric polynomial. -/
+ theorem integral_fourier_smul_circPoly [CompleteSpace X] (c : ℤ →₀ X) (n : ℤ) :
+-    ∫ t, fourier (-n) t • circPoly c t ∂haarAddCircle = c n := by
+-  have hi : ∀ m : ℤ, Integrable (fun t : UnitAddCircle => fourier (-n) t • fourier m t • c m)
++    ∫ t, AddCircle.fourier (-n) t • circPoly c t ∂haarAddCircle = c n := by
++  have hi : ∀ m : ℤ, Integrable (fun t : UnitAddCircle => AddCircle.fourier (-n) t • AddCircle.fourier m t • c m)
+       haarAddCircle := fun m => integrable_haar_of_continuous
+-    ((map_continuous (fourier (-n))).smul ((map_continuous (fourier m)).smul continuous_const))
+-  have hterm : ∀ m : ℤ, ∫ t : UnitAddCircle, fourier (-n) t • fourier m t • c m ∂haarAddCircle =
++    ((map_continuous (AddCircle.fourier (-n))).smul ((map_continuous (AddCircle.fourier m)).smul continuous_const))
++  have hterm : ∀ m : ℤ, ∫ t : UnitAddCircle, AddCircle.fourier (-n) t • AddCircle.fourier m t • c m ∂haarAddCircle =
+       if n = m then c m else 0 := fun m => by
+-    have h := congrFun (fourierCoeff_fourier (T := 1) m) n
+-    rw [fourierCoeff, Pi.single_apply] at h
++    have h := congrFun (AddCircle.fourierCoeff_fourier (T := 1) m) n
++    rw [AddCircle.fourierCoeff, Pi.single_apply] at h
+     simp only [smul_smul]
+     simp only [smul_eq_mul] at h
+     rw [integral_smul_const, h]
+--- a/HarmonicAnalysis/FourierMultiplier/Density.lean
++++ b/HarmonicAnalysis/FourierMultiplier/Density.lean
+@@ -294,7 +294,7 @@
+   have hmp : ∀ h : V, MeasurePreserving (fun x : V => x - h) volume volume := fun h =>
+     measurePreserving_sub_right volume h
+   let g : C(V, C(V, V)) := ContinuousMap.curry ⟨fun z : V × V => z.2 - z.1, by fun_prop⟩
+-  have hf := f.memLp (ENNReal.ofReal p) volume
++  have hf := f.memLp (ENNReal.ofReal p) (by rw [Ne, ENNReal.ofReal_eq_zero]; linarith) volume
+   have h : Tendsto (fun h => (hf.comp_measurePreserving (hmp h)).toLp _) (𝓝 0)
+       (𝓝 ((hf.comp_measurePreserving (hmp 0)).toLp _)) :=
+     Filter.Tendsto.compMeasurePreservingLp (l := 𝓝 (0 : V)) (g := fun h => g h)
+@@ -320,7 +320,7 @@
+   have hϕ1 : ∫⁻ y, ‖ϕ y‖ₑ ≠ ⊤ := ϕ.integrable.2.ne
+   set N : V → ℝ≥0∞ := fun h => eLpNorm (fun x => f (x - h) - f x) (ENNReal.ofReal p) volume
+   set M : ℝ≥0∞ := 2 * eLpNorm f (ENNReal.ofReal p) volume
+-  have hM : M ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofNat_ne_top (f.memLp _).eLpNorm_lt_top.ne
++  have hM : M ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofNat_ne_top (f.memLp _ (by rw [Ne, ENNReal.ofReal_eq_zero]; linarith)).eLpNorm_lt_top.ne
+   have hNM : ∀ h, N h ≤ M := by
+     intro h
+     refine (eLpNorm_sub_le hP (f := fun x => f (x - h)) (g := f)).trans_eq ?_
+@@ -415,7 +415,7 @@
+   have hf1 : ∫⁻ y, ‖f y‖ₑ ≠ ⊤ := f.integrable.2.ne
+   have hϕp : ∫⁻ x, ‖ϕ x‖ₑ ^ p ≠ ⊤ := by
+     rw [← eLpNorm_ofReal_rpow_eq_lintegral hp0 ϕ.continuous.aestronglyMeasurable]
+-    exact ENNReal.rpow_ne_top_of_nonneg hp0.le (ϕ.memLp _).eLpNorm_lt_top.ne
++    exact ENNReal.rpow_ne_top_of_nonneg hp0.le (ϕ.memLp _ (by rw [Ne, ENNReal.ofReal_eq_zero]; linarith)).eLpNorm_lt_top.ne
+   set A : ℝ≥0∞ := (∫⁻ y, ‖f y‖ₑ) ^ (p - 1) * ((∫⁻ y, ‖f y‖ₑ) * ∫⁻ x, ‖ϕ x‖ₑ ^ p)
+   have hA : A ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by linarith) hf1)
+     (ENNReal.mul_ne_top hf1 hϕp)
+--- a/HarmonicAnalysis/VectorValued/Burkholder/Conjugate.lean
++++ b/HarmonicAnalysis/VectorValued/Burkholder/Conjugate.lean
+@@ -389,22 +389,22 @@
+ 
+ /-- `Z = |Z| e^{iφ}`. -/
+ private theorem exists_eq_norm_mul_fourier (z : ℂ) :
+-    ∃ φ : AddCircle (2 * π), z = ‖z‖ * fourier 1 φ := by
++    ∃ φ : AddCircle (2 * π), z = ‖z‖ * AddCircle.fourier 1 φ := by
+   refine ⟨(Complex.arg z : ℝ), ?_⟩
+-  rw [fourier_one, toCircle_apply_mk, div_self Real.two_pi_pos.ne', one_mul, Circle.coe_exp,
++  rw [AddCircle.fourier_one, toCircle_apply_mk, div_self Real.two_pi_pos.ne', one_mul, Circle.coe_exp,
+     Complex.norm_mul_exp_arg_mul_I]
+ 
+ /-- By the translation invariance of `dα`, `∫ |F (e^{iα} z)|^p dα = ∫ |F (|z| e^{iα})|^p dα`. -/
+ private theorem lintegral_rotate {E : Type*} [NormedAddCommGroup E] (F : ℂ → E) (p : ℝ) (z : ℂ) :
+-    ∫⁻ α : AddCircle (2 * π), ‖F (fourier 1 α * z)‖ₑ ^ p ∂haarAddCircle =
+-      ∫⁻ α : AddCircle (2 * π), ‖F (‖z‖ * fourier 1 α)‖ₑ ^ p ∂haarAddCircle := by
++    ∫⁻ α : AddCircle (2 * π), ‖F (AddCircle.fourier 1 α * z)‖ₑ ^ p ∂haarAddCircle =
++      ∫⁻ α : AddCircle (2 * π), ‖F (‖z‖ * AddCircle.fourier 1 α)‖ₑ ^ p ∂haarAddCircle := by
+   obtain ⟨φ, hφ⟩ := exists_eq_norm_mul_fourier z
+   rw [← lintegral_add_right_eq_self (μ := haarAddCircle)
+-    (fun α : AddCircle (2 * π) => ‖F (‖z‖ * fourier 1 α)‖ₑ ^ p) φ]
++    (fun α : AddCircle (2 * π) => ‖F (‖z‖ * AddCircle.fourier 1 α)‖ₑ ^ p) φ]
+   refine lintegral_congr fun α => ?_
+-  have h : (fourier 1 α : ℂ) * z = ‖z‖ * fourier 1 (α + φ) := by
++  have h : (AddCircle.fourier 1 α : ℂ) * z = ‖z‖ * AddCircle.fourier 1 (α + φ) := by
+     conv_lhs => rw [hφ]
+-    rw [fourier_one, fourier_one, fourier_one, toCircle_add, Circle.coe_mul]
++    rw [AddCircle.fourier_one, AddCircle.fourier_one, AddCircle.fourier_one, toCircle_add, Circle.coe_mul]
+     ring
+   rw [h]
+ 
+@@ -412,21 +412,21 @@
+ private theorem aestronglyMeasurable_rotate {E : Type*} [NormedAddCommGroup E] {F : ℂ → E}
+     (hF : Continuous F) {δ : ℝ} (hδ0 : 0 < δ) (hδ : δ < 1 / 2) {g : ℂ → ℂ} (hg : Continuous g) :
+     AEStronglyMeasurable
+-      (fun z : AddCircle (2 * π) × (ℕ → Bool) => F (g (exitPlace δ z.2) * fourier 1 z.1))
++      (fun z : AddCircle (2 * π) × (ℕ → Bool) => F (g (exitPlace δ z.2) * AddCircle.fourier 1 z.1))
+       (haarAddCircle.prod signLaw) := by
+   refine hF.comp_aestronglyMeasurable (AEMeasurable.aestronglyMeasurable ?_)
+   refine AEMeasurable.mul ?_ ?_
+   · exact hg.measurable.comp_aemeasurable
+       ((aemeasurable_exitPlace hδ0 hδ).comp_quasiMeasurePreserving
+         Measure.quasiMeasurePreserving_snd)
+-  · exact ((map_continuous (fourier 1)).measurable.comp measurable_fst).aemeasurable
++  · exact ((map_continuous (AddCircle.fourier 1)).measurable.comp measurable_fst).aemeasurable
+ 
+ /-- Fubini's theorem: `E ∫ |F (e^{iα} Z_τ)|^p dα = E ∫ |F (|Z_τ| e^{iα})|^p dα`. -/
+ private theorem eLpNorm_rotate_exitPlace {E : Type*} [NormedAddCommGroup E] {F : ℂ → E}
+     (hF : Continuous F) {p : ℝ} (hp : 0 < p) {δ : ℝ} (hδ0 : 0 < δ) (hδ : δ < 1 / 2) :
+-    eLpNorm (fun z : AddCircle (2 * π) × (ℕ → Bool) => F (fourier 1 z.1 * exitPlace δ z.2))
++    eLpNorm (fun z : AddCircle (2 * π) × (ℕ → Bool) => F (AddCircle.fourier 1 z.1 * exitPlace δ z.2))
+         (ENNReal.ofReal p) (haarAddCircle.prod signLaw) =
+-      eLpNorm (fun z : AddCircle (2 * π) × (ℕ → Bool) => F (‖exitPlace δ z.2‖ * fourier 1 z.1))
++      eLpNorm (fun z : AddCircle (2 * π) × (ℕ → Bool) => F (‖exitPlace δ z.2‖ * AddCircle.fourier 1 z.1))
+         (ENNReal.ofReal p) (haarAddCircle.prod signLaw) := by
+   have h1 := aestronglyMeasurable_rotate hF hδ0 hδ continuous_id
+   have h2 := aestronglyMeasurable_rotate hF hδ0 hδ
+@@ -452,19 +452,19 @@
+ private theorem tendsto_eLpNorm_exitPlace {E : Type*} [NormedAddCommGroup E] {F : ℂ → E}
+     (hF : Continuous F) {p : ℝ} (hp : 0 < p) :
+     Tendsto (fun m : ℕ => eLpNorm (fun z : AddCircle (2 * π) × (ℕ → Bool) =>
+-        F (‖exitPlace (1 / ((m : ℝ) + 3)) z.2‖ * fourier 1 z.1))
++        F (‖exitPlace (1 / ((m : ℝ) + 3)) z.2‖ * AddCircle.fourier 1 z.1))
+       (ENNReal.ofReal p) (haarAddCircle.prod signLaw)) atTop
+-      (𝓝 (eLpNorm (fun α : AddCircle (2 * π) => F (fourier 1 α)) (ENNReal.ofReal p)
++      (𝓝 (eLpNorm (fun α : AddCircle (2 * π) => F (AddCircle.fourier 1 α)) (ENNReal.ofReal p)
+         haarAddCircle)) := by
+   obtain ⟨C, hC⟩ := exists_norm_le_of_norm_le_two hF
+   have hmem : ∀ᵐ z : AddCircle (2 * π) × (ℕ → Bool) ∂(haarAddCircle.prod signLaw), ∀ m : ℕ,
+       ‖exitPlace (1 / ((m : ℝ) + 3)) z.2‖ ∈ Set.Icc 1 (1 + 2 * (1 / ((m : ℝ) + 3))) :=
+     ae_all_iff.2 fun m => Measure.quasiMeasurePreserving_snd.ae
+       (ae_norm_exitPlace_mem (delta_mem m).1 (delta_mem m).2)
+-  have hfst : eLpNorm (fun α : AddCircle (2 * π) => F (fourier 1 α)) (ENNReal.ofReal p)
+-      haarAddCircle = eLpNorm (fun z : AddCircle (2 * π) × (ℕ → Bool) => F (fourier 1 z.1))
++  have hfst : eLpNorm (fun α : AddCircle (2 * π) => F (AddCircle.fourier 1 α)) (ENNReal.ofReal p)
++      haarAddCircle = eLpNorm (fun z : AddCircle (2 * π) × (ℕ → Bool) => F (AddCircle.fourier 1 z.1))
+         (ENNReal.ofReal p) (haarAddCircle.prod signLaw) :=
+-    (eLpNorm_comp_measurePreserving (hF.comp (map_continuous (fourier 1))).aestronglyMeasurable
++    (eLpNorm_comp_measurePreserving (hF.comp (map_continuous (AddCircle.fourier 1))).aestronglyMeasurable
+       measurePreserving_fst).symm
+   rw [hfst]
+   refine tendsto_eLpNorm_of_bounded hp (C := C) (fun m => ?_) (fun m => ?_) ?_
+@@ -472,15 +472,15 @@
+       (Complex.continuous_ofReal.comp continuous_norm)
+   · filter_upwards [hmem] with z hz
+     refine hC _ ?_
+-    rw [norm_mul, fourier_one, Circle.norm_coe, mul_one, Complex.norm_real, norm_norm]
++    rw [norm_mul, AddCircle.fourier_one, Circle.norm_coe, mul_one, Complex.norm_real, norm_norm]
+     linarith [(hz m).2, (delta_mem m).2]
+   · filter_upwards [hmem] with z hz
+     have hlim : Tendsto (fun m : ℕ => ‖exitPlace (1 / ((m : ℝ) + 3)) z.2‖) atTop (𝓝 1) := by
+       refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_
+         (fun m => (hz m).1) fun m => (hz m).2
+       simpa using (tendsto_delta.const_mul 2).const_add 1
+-    have h := (hF.tendsto ((1 : ℝ) * fourier 1 z.1)).comp
+-      ((Complex.continuous_ofReal.tendsto 1 |>.comp hlim).mul_const (fourier 1 z.1))
++    have h := (hF.tendsto ((1 : ℝ) * AddCircle.fourier 1 z.1)).comp
++      ((Complex.continuous_ofReal.tendsto 1 |>.comp hlim).mul_const (AddCircle.fourier 1 z.1))
+     simpa [Function.comp_def] using h
+ 
+ /-- The integration in `α`: `(E ∫ |v (|Z_τ| e^{iα})|^p dα)^{1/p} ≤
+@@ -489,10 +489,10 @@
+     ∀ (X : Type*) [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] (β : ℝ≥0∞),
+       β ≠ ∞ → IsUMDBound X p β → ∀ (N : ℕ) (a b : ℕ → X) (δ : ℝ), 0 < δ → δ < 1 / 2 →
+         eLpNorm (fun z : AddCircle (2 * π) × (ℕ → Bool) =>
+-            conjHarmPoly N a b (‖exitPlace δ z.2‖ * fourier 1 z.1))
++            conjHarmPoly N a b (‖exitPlace δ z.2‖ * AddCircle.fourier 1 z.1))
+           (ENNReal.ofReal p) (haarAddCircle.prod signLaw) ≤
+         β ^ 2 * eLpNorm (fun z : AddCircle (2 * π) × (ℕ → Bool) =>
+-            harmPoly N a b (‖exitPlace δ z.2‖ * fourier 1 z.1))
++            harmPoly N a b (‖exitPlace δ z.2‖ * AddCircle.fourier 1 z.1))
+           (ENNReal.ofReal p) (haarAddCircle.prod signLaw) +
+         (β ^ 2 + 1) * ENNReal.ofReal (C * (2 * harmConst N a b) * δ) := by
+   obtain ⟨C, -, hC⟩ := exists_eLpNorm_conjHarmPoly_rotate_le hp
+@@ -505,15 +505,15 @@
+   simp only [id_eq, mul_comm (exitPlace δ _)] at h1 h2
+   rw [← eLpNorm_rotate_exitPlace hu hp0 hδ0 hδ, ← eLpNorm_rotate_exitPlace hv hp0 hδ0 hδ]
+   refine eLpNorm_prod_le_of_forall hp.le h1 h2 (ENNReal.pow_ne_top hβt) fun α => ?_
+-  have h := hC X β hβt hβ N a b δ hδ0 hδ (fourier 1 α) (by rw [fourier_one, Circle.norm_coe])
++  have h := hC X β hβt hβ N a b δ hδ0 hδ (AddCircle.fourier 1 α) (by rw [AddCircle.fourier_one, Circle.norm_coe])
+   exact h
+ 
+ /-- The case `r = 1` of Lemma 2, for a finite UMD constant. -/
+ private theorem eLpNorm_conjHarmPoly_fourier_le [CompleteSpace X] {p : ℝ} (hp : 1 < p) {β : ℝ≥0∞}
+     (hβt : β ≠ ∞) (hβ : IsUMDBound X p β) (N : ℕ) (a b : ℕ → X) :
+-    eLpNorm (fun θ : AddCircle (2 * π) => conjHarmPoly N a b (fourier 1 θ)) (ENNReal.ofReal p)
++    eLpNorm (fun θ : AddCircle (2 * π) => conjHarmPoly N a b (AddCircle.fourier 1 θ)) (ENNReal.ofReal p)
+         haarAddCircle ≤
+-      β ^ 2 * eLpNorm (fun θ : AddCircle (2 * π) => harmPoly N a b (fourier 1 θ))
++      β ^ 2 * eLpNorm (fun θ : AddCircle (2 * π) => harmPoly N a b (AddCircle.fourier 1 θ))
+         (ENNReal.ofReal p) haarAddCircle := by
+   have hp0 : 0 < p := zero_lt_one.trans hp
+   obtain ⟨C, hC⟩ := exists_eLpNorm_conjHarmPoly_norm_exitPlace_le hp
+@@ -541,8 +541,8 @@
+ `ℝ`, `φ ∈ X*`, this is Lemma 2 with a finite UMD constant of `ℝ`. Departure from the source: the
+ paper has a finite constant; this is the case `β = ∞`. -/
+ private theorem conjHarmPoly_fourier_eq_zero {p : ℝ} (hp : 1 < p) (N : ℕ) (a b : ℕ → X)
+-    (h : ∀ θ : AddCircle (2 * π), harmPoly N a b (fourier 1 θ) = 0) (θ : AddCircle (2 * π)) :
+-    conjHarmPoly N a b (fourier 1 θ) = 0 := by
++    (h : ∀ θ : AddCircle (2 * π), harmPoly N a b (AddCircle.fourier 1 θ) = 0) (θ : AddCircle (2 * π)) :
++    conjHarmPoly N a b (AddCircle.fourier 1 θ) = 0 := by
+   have hp0 : 0 < p := zero_lt_one.trans hp
+   refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ) fun φ => ?_
+   have hu : ∀ z, φ (harmPoly N a b z) = harmPoly N (fun k => φ (a k)) (fun k => φ (b k)) z :=
+@@ -555,20 +555,20 @@
+     (isUMDBound_umdConst hp) N (fun k => φ (a k)) fun k => φ (b k)
+   simp only [← hu, ← hv, h, map_zero, eLpNorm_fun_zero, mul_zero, nonpos_iff_eq_zero] at hle
+   exact congrFun (eq_zero_of_eLpNorm_eq_zero (φ.continuous.comp
+-    ((continuous_conjHarmPoly N a b).comp (map_continuous (fourier 1)))) hp0 hle) θ
++    ((continuous_conjHarmPoly N a b).comp (map_continuous (AddCircle.fourier 1)))) hp0 hle) θ
+ 
+ /-- The case `r = 1` of Lemma 2. -/
+ private theorem eLpNorm_conjHarmPoly_fourier_le' [CompleteSpace X] {p : ℝ} (hp : 1 < p)
+     {β : ℝ≥0∞} (hβ : IsUMDBound X p β) (N : ℕ) (a b : ℕ → X) :
+-    eLpNorm (fun θ : AddCircle (2 * π) => conjHarmPoly N a b (fourier 1 θ)) (ENNReal.ofReal p)
++    eLpNorm (fun θ : AddCircle (2 * π) => conjHarmPoly N a b (AddCircle.fourier 1 θ)) (ENNReal.ofReal p)
+         haarAddCircle ≤
+-      β ^ 2 * eLpNorm (fun θ : AddCircle (2 * π) => harmPoly N a b (fourier 1 θ))
++      β ^ 2 * eLpNorm (fun θ : AddCircle (2 * π) => harmPoly N a b (AddCircle.fourier 1 θ))
+         (ENNReal.ofReal p) haarAddCircle := by
+   by_cases hβt : β = ∞
+-  · by_cases h0 : eLpNorm (fun θ : AddCircle (2 * π) => harmPoly N a b (fourier 1 θ))
++  · by_cases h0 : eLpNorm (fun θ : AddCircle (2 * π) => harmPoly N a b (AddCircle.fourier 1 θ))
+         (ENNReal.ofReal p) haarAddCircle = 0
+     · have hu := eq_zero_of_eLpNorm_eq_zero
+-        ((continuous_harmPoly N a b).comp (map_continuous (fourier 1))) (zero_lt_one.trans hp) h0
++        ((continuous_harmPoly N a b).comp (map_continuous (AddCircle.fourier 1))) (zero_lt_one.trans hp) h0
+       rw [funext (conjHarmPoly_fourier_eq_zero hp N a b fun θ => congrFun hu θ), eLpNorm_fun_zero]
+       exact zero_le
+     · rw [hβt, ENNReal.top_pow two_ne_zero, ENNReal.top_mul h0]
+@@ -582,9 +582,9 @@
+ `L^p (dθ / 2π)`. (In (17) these are the `p`-th powers, with a constant `c_p (B)`: here `β^{2p}`.) -/
+ theorem eLpNorm_conjHarmPoly_le {p : ℝ} (hp : 1 < p) {β : ℝ≥0∞} (hβ : IsUMDBound X p β) (N : ℕ)
+     (a b : ℕ → X) (r : ℝ) :
+-    eLpNorm (fun θ : AddCircle (2 * π) => conjHarmPoly N a b (r * fourier 1 θ))
++    eLpNorm (fun θ : AddCircle (2 * π) => conjHarmPoly N a b (r * AddCircle.fourier 1 θ))
+         (ENNReal.ofReal p) haarAddCircle ≤
+-      β ^ 2 * eLpNorm (fun θ : AddCircle (2 * π) => harmPoly N a b (r * fourier 1 θ))
++      β ^ 2 * eLpNorm (fun θ : AddCircle (2 * π) => harmPoly N a b (r * AddCircle.fourier 1 θ))
+         (ENNReal.ofReal p) haarAddCircle := by
+   -- the case `r = 1` for `r^k a_k`, `r^k b_k`
+   simp only [conjHarmPoly_rotate, harmPoly_rotate]
+@@ -595,21 +595,21 @@
+ /-- The norms of `Φ (e^{2πit})` on `ℝ / ℤ` and of `Φ (e^{iθ})` on `ℝ / 2πℤ` are equal. -/
+ private theorem eLpNorm_unitAddCircle_eq {E : Type*} [NormedAddCommGroup E] {Φ : ℂ → E}
+     (hΦ : Continuous Φ) (q : ℝ≥0∞) :
+-    eLpNorm (fun t : UnitAddCircle => Φ (fourier 1 t)) q haarAddCircle =
+-      eLpNorm (fun θ : AddCircle (2 * π) => Φ (fourier 1 θ)) q haarAddCircle := by
++    eLpNorm (fun t : UnitAddCircle => Φ (AddCircle.fourier 1 t)) q haarAddCircle =
++      eLpNorm (fun θ : AddCircle (2 * π) => Φ (AddCircle.fourier 1 θ)) q haarAddCircle := by
+   have hpi : 2 * π ≠ 0 := Real.two_pi_pos.ne'
+   have hmp : MeasurePreserving (equivAddCircle (1 : ℝ) (2 * π) one_ne_zero hpi).toAddMonoidHom
+       haarAddCircle haarAddCircle :=
+     AddMonoidHom.measurePreserving (continuous_equivAddCircle _ _ one_ne_zero hpi)
+       (equivAddCircle (1 : ℝ) (2 * π) one_ne_zero hpi).surjective (by simp)
+   refine Eq.trans ?_ (eLpNorm_comp_measurePreserving (p := q)
+-    (hΦ.comp (map_continuous (fourier (T := 2 * π) 1))).aestronglyMeasurable hmp)
++    (hΦ.comp (map_continuous (AddCircle.fourier (T := 2 * π) 1))).aestronglyMeasurable hmp)
+   refine congrArg (fun G => eLpNorm G q haarAddCircle) (funext fun t => ?_)
+   induction t using QuotientAddGroup.induction_on with
+   | H x =>
+-    have h : (fourier 1 (x : UnitAddCircle) : ℂ) =
+-        fourier 1 ((x * ((1 : ℝ)⁻¹ * (2 * π)) : ℝ) : AddCircle (2 * π)) := by
+-      rw [fourier_one, fourier_one, toCircle_apply_mk, toCircle_apply_mk]
++    have h : (AddCircle.fourier 1 (x : UnitAddCircle) : ℂ) =
++        AddCircle.fourier 1 ((x * ((1 : ℝ)⁻¹ * (2 * π)) : ℝ) : AddCircle (2 * π)) := by
++      rw [AddCircle.fourier_one, AddCircle.fourier_one, toCircle_apply_mk, toCircle_apply_mk]
+       congr 2
+       field_simp
+     exact congrArg Φ h
+@@ -669,25 +669,25 @@
+     [CompleteSpace X] {p : ℝ} (hp : 1 < p) {β : ℝ≥0∞} (hβ : IsUMDBound X p β) (c : ℤ →₀ X)
+     (hc : c 0 = 0) :
+     eLpNorm (fun t : UnitAddCircle => c.sum fun n x =>
+-        fourier n t • (-Complex.I * (n.sign : ℂ)) • x) (ENNReal.ofReal p) haarAddCircle ≤
++        AddCircle.fourier n t • (-Complex.I * (n.sign : ℂ)) • x) (ENNReal.ofReal p) haarAddCircle ≤
+       β ^ 2 * eLpNorm (circPoly c) (ENNReal.ofReal p) haarAddCircle := by
+   obtain ⟨N, hN⟩ := exists_sum_eq c hc
+   -- `a_k = c_k + c_{−k}`, `b_k = i (c_k − c_{−k})`
+   set a : ℕ → X := fun k => c k + c (-k)
+   set b : ℕ → X := fun k => Complex.I • (c k - c (-k))
+-  have hu : circPoly c = fun t : UnitAddCircle => harmPoly N a b (fourier 1 t) := by
++  have hu : circPoly c = fun t : UnitAddCircle => harmPoly N a b (AddCircle.fourier 1 t) := by
+     funext t
+-    rw [circPoly, hN (fun n x => fourier n t • x) fun n => smul_zero _]
++    rw [circPoly, hN (fun n x => AddCircle.fourier n t • x) fun n => smul_zero _]
+     refine Finset.sum_congr rfl fun k _ => ?_
+-    rw [fourier_neg, fourier_natCast, smul_add_conj_smul]
++    rw [AddCircle.fourier_neg, fourier_natCast, smul_add_conj_smul]
+   have hv : (fun t : UnitAddCircle => c.sum fun n x =>
+-      fourier n t • (-Complex.I * (n.sign : ℂ)) • x) =
+-        fun t : UnitAddCircle => conjHarmPoly N a b (fourier 1 t) := by
++      AddCircle.fourier n t • (-Complex.I * (n.sign : ℂ)) • x) =
++        fun t : UnitAddCircle => conjHarmPoly N a b (AddCircle.fourier 1 t) := by
+     funext t
+-    rw [hN (fun n x => fourier n t • (-Complex.I * (n.sign : ℂ)) • x) fun n => by simp]
++    rw [hN (fun n x => AddCircle.fourier n t • (-Complex.I * (n.sign : ℂ)) • x) fun n => by simp]
+     refine Finset.sum_congr rfl fun k hk => ?_
+     have hk0 : 0 < (k : ℤ) := by exact_mod_cast (Finset.mem_Icc.1 hk).1
+-    rw [Int.sign_neg, Int.sign_eq_one_of_pos hk0, fourier_neg, fourier_natCast]
++    rw [Int.sign_neg, Int.sign_eq_one_of_pos hk0, AddCircle.fourier_neg, fourier_natCast]
+     simp only [Int.cast_one, Int.cast_neg, mul_one, mul_neg, neg_neg]
+     exact smul_add_conj_smul' _ _ _
+   rw [hu, hv, eLpNorm_unitAddCircle_eq (continuous_harmPoly N a b),

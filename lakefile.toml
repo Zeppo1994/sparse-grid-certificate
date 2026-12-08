@@ -1,0 +1,26 @@
+name = "sparse_grid_certificate"
+defaultTargets = ["SparseGridCertificate"]
+allowNonModules = true
+
+[[require]]
+name = "TauCeti"
+git = "https://github.com/TauCetiProject/TauCeti.git"
+rev = "f98bd9c3c208db35fc8f57a4d28b8c152fb83008"
+
+[[require]]
+name = "functionspaces"
+git = "https://github.com/mario-ullrich/Lean-FunctionSpaces.git"
+rev = "59abbcfafca51e9cbd2ec49e08950e8aa16d2644"
+
+[[require]]
+name = "HarmonicAnalysis"
+git = "https://github.com/vltanh/lean4-harmonic-analysis.git"
+rev = "c48172c3b93fabe0ba1042d157e7dacee17d1972"
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "9f5e3ee2890d150b4b0cd169c90365256c03287b"
+
+[[lean_lib]]
+name = "SparseGridCertificate"

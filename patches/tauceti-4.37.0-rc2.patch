@@ -1,0 +1,979 @@
+diff --git a/TauCeti/Analysis/Analytic/OfScalars.lean b/TauCeti/Analysis/Analytic/OfScalars.lean
+index 7a78853d8..c0815447f 100644
+--- a/TauCeti/Analysis/Analytic/OfScalars.lean
++++ b/TauCeti/Analysis/Analytic/OfScalars.lean
+@@ -174,7 +174,7 @@ theorem _root_.HasFPowerSeriesOnBall.iteratedDeriv_eq_tsum_descFactorial_mul_pow
+   have hderiv : iteratedDeriv n f y = (n.factorial : 𝕂) * p.changeOrigin y n fun _ ↦ 1 := by
+     rw [iteratedDeriv_eq_iteratedFDeriv]
+     simpa only [zero_add, nsmul_eq_mul] using ((hf.changeOrigin hy).factorial_smul 1 n).symm
+-  have hsum := ContinuousMultilinearMap.hasSum_eval
++  have hsum := hasSum_apply
+     ((p.hasFPowerSeriesOnBall_changeOrigin n (hf.r_pos.trans_le hf.r_le)).hasSum
+       (mem_eball_zero_iff.mpr (hy.trans_le hf.r_le))) fun _ ↦ (1 : 𝕂)
+   rw [zero_add] at hsum
+diff --git a/TauCeti/Analysis/Fourier/AddCircle.lean b/TauCeti/Analysis/Fourier/AddCircle.lean
+index 412899bad..180b3112f 100644
+--- a/TauCeti/Analysis/Fourier/AddCircle.lean
++++ b/TauCeti/Analysis/Fourier/AddCircle.lean
+@@ -256,7 +256,7 @@ theorem fourier_neg_mul_fourier (n : ℤ) (x : AddCircle T) : AddCircle.fourier
+ theorem star_fourier_mul_fourier (n : ℤ) : star (AddCircle.fourier (T := T) n) *
+     AddCircle.fourier n = 1 := by
+   ext x
+-  rw [star_fourier, ContinuousMap.mul_apply, fourier_neg_mul_fourier, ContinuousMap.one_apply]
++  rw [star_fourier, mul_apply, fourier_neg_mul_fourier, one_apply]
+ 
+ /-- The Fourier monomial `fourier n` is the `n`-th power of the point `toCircle x` of the unit
+ circle. -/
+@@ -333,9 +333,9 @@ theorem mem_span_fourier_iff_exists_polynomial {q : C(AddCircle T, ℂ)} :
+     have heval (z : ℂ) : P.eval z = ∑ k ∈ c.support, c k * z ^ (k + N).toNat := by
+       simp [P, Polynomial.eval_finsetSum]
+     refine ⟨N, P, fun x => ?_⟩
+-    rw [Finsupp.sum, ContinuousMap.coe_sum, Finset.sum_apply, heval, Finset.mul_sum]
++    rw [Finsupp.sum, FunLike.coe_sum, Finset.sum_apply, heval, Finset.mul_sum]
+     refine Finset.sum_congr rfl fun k hk => ?_
+-    simp only [ContinuousMap.smul_apply, smul_eq_mul]
++    simp only [smul_apply, smul_eq_mul]
+     have hkN : 0 ≤ k + (N : ℤ) := by
+       have hle : (-k).toNat ≤ N := Finset.le_sup (f := fun k : ℤ => (-k).toNat) hk
+       omega
+@@ -347,10 +347,10 @@ theorem mem_span_fourier_iff_exists_polynomial {q : C(AddCircle T, ℂ)} :
+     -- `fourier (-N) * P (fourier 1)` is the combination `∑ₖ P.coeff k • fourier (k - N)`.
+     have hq : q = ∑ k ∈ P.support, P.coeff k • AddCircle.fourier ((k : ℤ) - N) := by
+       ext x
+-      rw [hP, Polynomial.eval_eq_sum, Polynomial.sum_def, Finset.mul_sum, ContinuousMap.coe_sum,
++      rw [hP, Polynomial.eval_eq_sum, Polynomial.sum_def, Finset.mul_sum, FunLike.coe_sum,
+         Finset.sum_apply]
+       refine Finset.sum_congr rfl fun k _ => ?_
+-      rw [ContinuousMap.smul_apply, smul_eq_mul, fourier_one_pow_apply, mul_left_comm,
++      rw [smul_apply, smul_eq_mul, fourier_one_pow_apply, mul_left_comm,
+         ← AddCircle.fourier_add, neg_add_eq_sub]
+     rw [hq]
+     exact Submodule.sum_mem _ fun k _ =>
+diff --git a/TauCeti/Analysis/Fourier/Monomial.lean b/TauCeti/Analysis/Fourier/Monomial.lean
+index 6e499de37..b5fe78fd5 100644
+--- a/TauCeti/Analysis/Fourier/Monomial.lean
++++ b/TauCeti/Analysis/Fourier/Monomial.lean
+@@ -93,7 +93,7 @@ theorem fourier_pow (k : ℤ) (m : ℕ) :
+     simp
+   | succ m ih =>
+     ext x
+-    rw [pow_succ, ContinuousMap.mul_apply, ih, Nat.cast_add, Nat.cast_one, add_mul, one_mul,
++    rw [pow_succ, mul_apply, ih, Nat.cast_add, Nat.cast_one, add_mul, one_mul,
+       AddCircle.fourier_add]
+ 
+ /-- The `m`-th power of the fundamental Fourier monomial `fourier 1` is `fourier m`. -/
+@@ -105,7 +105,7 @@ theorem fourier_one_pow (m : ℕ) :
+ theorem fourier_add_eq_mul (m n : ℤ) :
+     AddCircle.fourier (T := T) (m + n) = AddCircle.fourier m * AddCircle.fourier n := by
+   ext x
+-  rw [AddCircle.fourier_add, ContinuousMap.mul_apply]
++  rw [AddCircle.fourier_add, mul_apply]
+ 
+ /-- The adjoint of the Fourier monomial `fourier n` in `C(AddCircle T, ℂ)` is `fourier (-n)`. -/
+ @[simp]
+@@ -117,7 +117,7 @@ theorem star_fourier (n : ℤ) : star (AddCircle.fourier (T := T) n) = AddCircle
+ of natural frequency `m`. -/
+ theorem fourier_one_pow_apply (m : ℕ) (x : AddCircle T) :
+     AddCircle.fourier 1 x ^ m = AddCircle.fourier (m : ℤ) x := by
+-  simpa only [ContinuousMap.pow_apply] using
++  simpa only [pow_apply] using
+     congrArg (fun f : C(AddCircle T, ℂ) ↦ f x) (fourier_one_pow m)
+ 
+ /-- A Fourier monomial turns a sum of points into a product:
+@@ -288,7 +288,7 @@ theorem hasSum_integral_inv_one_sub_mul_fourier {f : AddCircle T → ℂ}
+       (∫ t, (1 - c * AddCircle.fourier m t)⁻¹ * f t ∂haarAddCircle) := by
+   have hpow (n : ℕ) (t : AddCircle T) :
+       (AddCircle.fourier m t : ℂ) ^ n = AddCircle.fourier (n * m) t := by
+-    rw [← fourier_pow, ContinuousMap.pow_apply]
++    rw [← fourier_pow, pow_apply]
+   set F : ℕ → AddCircle T → ℂ := fun n t ↦ c ^ n * (AddCircle.fourier (n * m) t * f t) with hF
+   have hF_int (n : ℕ) : Integrable (F n) haarAddCircle :=
+     (hf.bdd_mul (c := 1) (AddCircle.fourier _).continuous.aestronglyMeasurable
+diff --git a/TauCeti/Analysis/Normed/Interpolation/RealMethod/Lebesgue.lean b/TauCeti/Analysis/Normed/Interpolation/RealMethod/Lebesgue.lean
+index 978bbfffb..6111d37ff 100644
+--- a/TauCeti/Analysis/Normed/Interpolation/RealMethod/Lebesgue.lean
++++ b/TauCeti/Analysis/Normed/Interpolation/RealMethod/Lebesgue.lean
+@@ -217,7 +217,8 @@ theorem kMethodENorm_lebesgue_le_eLorentzNorm (hθ : θ ∈ Ioo 0 1) (hp₀₁ :
+       eLpNorm (fun s ↦ ∑' n : ℕ, r ^ n * F (c ^ n * s)) q multHaar ≤
+         (1 - r)⁻¹ * eLpNorm F q multHaar := by
+     intro r c hc
+-    refine (eLpNorm_tsum_le (fun n ↦ ((hF.comp (measurable_const_mul _)).const_mul _).aemeasurable)
++    refine (eLpNorm_tsum_le_of_aemeasurable
++      (fun n ↦ ((hF.comp (measurable_const_mul _)).const_mul _).aemeasurable)
+       hq).trans_eq ?_
+     rw [← ENNReal.tsum_geometric, ← ENNReal.tsum_mul_right]
+     refine tsum_congr fun n ↦ ?_
+diff --git a/TauCeti/Analysis/PDE/Strichartz/LittlewoodPaley.lean b/TauCeti/Analysis/PDE/Strichartz/LittlewoodPaley.lean
+index b229554de..842c1ffe6 100644
+--- a/TauCeti/Analysis/PDE/Strichartz/LittlewoodPaley.lean
++++ b/TauCeti/Analysis/PDE/Strichartz/LittlewoodPaley.lean
+@@ -58,7 +58,7 @@ tempered distribution in a homogeneous Besov space. The partial sums of the bloc
+ in `L²` (`ContDiffBump.tendsto_sum_fourierMultiplierCLM_littlewoodPaley`), and the `L^r` seminorm
+ is lower semicontinuous on `L²` (`TauCeti.lowerSemicontinuous_eLpNorm_Lp`), so at each `b`,
+ `‖T(b) f‖_r ≤ ∑ⱼ ‖T(b) Pⱼ f‖_r`. Minkowski's inequality for countable sums in `L^q`
+-(`eLpNorm_tsum_le`) finishes the proof.
++(`eLpNorm_tsum_le_of_aemeasurable`) finishes the proof.
+ 
+ For the square sum, the reverse Littlewood–Paley inequality
+ (`TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow`)
+@@ -208,7 +208,7 @@ theorem exists_eLpNorm_eLpNorm_le_mul_tsum (σ : ℝ) {q r : ℝ≥0∞} (hq : 1
+           simpa only [eNorm_eq_self] using
+             φ.eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM hm (T b) f hr
+     _ ≤ ∑' j, eLpNorm (fun b ↦ eLpNorm (T b (Lp.fourierMultiplierCLM F (m j) f)) r volume) q ρ :=
+-        eLpNorm_tsum_le (fun j ↦ hmeas _) hq
++        eLpNorm_tsum_le_of_aemeasurable (fun j ↦ hmeas _) hq
+     _ ≤ ∑' j, (∑ d ∈ Finset.Ioo (-(L : ℤ)) L, (((2 : ℝ) ^ d) ^ σ).toNNReal : ℝ≥0) * C *
+           (ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) * ‖Lp.fourierMultiplierCLM F (m j) f‖ₑ) :=
+         tsum_le_tsum fun j ↦ φ.eLpNorm_eLpNorm_apply_fourierMultiplierCLM_le hq hr hL hm hT hC j f
+diff --git a/TauCeti/Analysis/PDE/Wave/InhomogeneousStrichartz.lean b/TauCeti/Analysis/PDE/Wave/InhomogeneousStrichartz.lean
+index 627e1dbd6..6d1d4c2f7 100644
+--- a/TauCeti/Analysis/PDE/Wave/InhomogeneousStrichartz.lean
++++ b/TauCeti/Analysis/PDE/Wave/InhomogeneousStrichartz.lean
+@@ -535,7 +535,7 @@ private theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_
+           (Lp.fourierMultiplierCLM ℂ (m (d + l))
+             (φ.dyadicMultiplier ℂ φ.invSumSq l (Lp.fourierMultiplierCLM ℂ (m l) (F s))))) :
+           Lp ℂ 2 (volume : Measure E))) r volume) q volume :=
+-        eLpNorm_tsum_le (fun l ↦ Finset.aemeasurable_fun_sum _ fun d _ ↦
++        eLpNorm_tsum_le_of_aemeasurable (fun l ↦ Finset.aemeasurable_fun_sum _ fun d _ ↦
+           φ.aemeasurable_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_dyadicMultiplier hF r
+             (d + l) l) hq
+     _ ≤ ∑' l, C * K * ((∑ d ∈ S, (((2 : ℝ) ^ d) ^ σ).toNNReal : ℝ≥0) : ℝ≥0∞) *
+diff --git a/TauCeti/LinearAlgebra/Matrix/Triangular.lean b/TauCeti/LinearAlgebra/Matrix/Triangular.lean
+index 38677fe9d..956f9fdc8 100644
+--- a/TauCeti/LinearAlgebra/Matrix/Triangular.lean
++++ b/TauCeti/LinearAlgebra/Matrix/Triangular.lean
+@@ -945,7 +945,7 @@ theorem exists_sum_mul_eq_of_isUpperUnitriangular {ι T : Type*} [LinearOrder ι
+       ∀ i ∈ S, ∑ l ∈ S, J i l * y l = u i := by
+   -- On `S` the vector `y` solves a unitriangular system, a principal submatrix of `J`.
+   let M : Matrix S S T := J.submatrix (↑) (↑)
+-  have hM : M.IsUpperUnitriangular := hJ.submatrix (Subtype.strictMono_coe _)
++  have hM : M.IsUpperUnitriangular := hJ.submatrix (Subtype.val_strictMono _)
+   -- The two `DecidableEq` instances on `S`, from `ι` and from the order of `S`, agree.
+   have hN : IsNilpotent (M - 1) := by convert hM.isNilpotent_sub_one
+   have hunit : IsUnit M := by simpa using hN.isUnit_one_add
+diff --git a/TauCeti/LinearAlgebra/Prod.lean b/TauCeti/LinearAlgebra/Prod.lean
+index 1940da74b..452a3e207 100644
+--- a/TauCeti/LinearAlgebra/Prod.lean
++++ b/TauCeti/LinearAlgebra/Prod.lean
+@@ -411,15 +411,7 @@ theorem prodMap_comp_append (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄)
+   funext i
+   induction i using Fin.addCases <;> simp
+ 
+-/-- The left square of the split rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and
+-`0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`, `f.prodMap g` and `g` commutes. -/
+-theorem prodMap_comp_inl (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
+-    f.prodMap g ∘ₗ inl R M₁ M₂ = inl R M₃ M₄ ∘ₗ f := by ext <;> simp
+-
+-/-- The right square of the split rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and
+-`0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`, `f.prodMap g` and `g` commutes. -/
+-theorem snd_comp_prodMap (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
+-    snd R M₃ M₄ ∘ₗ f.prodMap g = g ∘ₗ snd R M₁ M₂ := by ext <;> simp
++-- The two product-map identities for split rows are now in Mathlib.
+ variable (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄)
+ 
+ /-- The kernel of `f.prodMap g` is `ker f × ker g`. -/
+diff --git a/TauCeti/LinearAlgebra/QuadraticForm/Basic.lean b/TauCeti/LinearAlgebra/QuadraticForm/Basic.lean
+index c01c67da2..2b06e5809 100644
+--- a/TauCeti/LinearAlgebra/QuadraticForm/Basic.lean
++++ b/TauCeti/LinearAlgebra/QuadraticForm/Basic.lean
+@@ -142,7 +142,7 @@ theorem map_sum_of_pairwise_isOrtho {R M P ι : Type*} [CommRing R] [AddCommGrou
+   have hcross : ∑ ij ∈ s.sym2 with ¬ij.IsDiag, polarSym2 Q (ij.map u) = 0 := by
+     refine Finset.sum_eq_zero fun ij hij ↦ ?_
+     induction ij using Sym2.ind with
+-    | h i j =>
++    | mk i j =>
+       have hij_mem := Finset.mem_sym2_iff.mp (Finset.mem_filter.mp hij).1
+       have hij_ne : i ≠ j := by simpa using (Finset.mem_filter.mp hij).2
+       exact (hu (hij_mem i (Sym2.mem_mk_left i j)) (hij_mem j (Sym2.mem_mk_right i j))
+diff --git a/TauCeti/MeasureTheory/Function/Holder.lean b/TauCeti/MeasureTheory/Function/Holder.lean
+index 60d877cd7..5de7cb5c8 100644
+--- a/TauCeti/MeasureTheory/Function/Holder.lean
++++ b/TauCeti/MeasureTheory/Function/Holder.lean
+@@ -603,7 +603,8 @@ theorem _root_.MeasureTheory.MemLp.const_mul_norm_rpow_mul_norm_rpow {α E F : T
+     {f : α → E} {g : α → F} (hf : MemLp f ∞ μ) (hg : MemLp g 2 μ) (K : ℝ) {θ : ℝ}
+     (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) :
+     MemLp (fun t ↦ K * ‖f t‖ ^ (1 - θ) * ‖g t‖ ^ (1 + θ)) (2 / ENNReal.ofReal (1 + θ)) μ := by
+-  have hg' := hg.norm_rpow_div (ENNReal.ofReal (1 + θ))
++  have hg' := hg.norm_rpow_div (q := ENNReal.ofReal (1 + θ)) (Or.inl (by norm_num))
++    ENNReal.ofReal_ne_top
+   rw [ENNReal.toReal_ofReal (by linarith)] at hg'
+   refine hg'.of_le_mul (c := |K| * lpNorm f ∞ μ ^ (1 - θ)) ?_ ?_
+   · exact (aestronglyMeasurable_const.mul ((continuous_norm.rpow_const
+diff --git a/TauCeti/MeasureTheory/Function/L1Space/Integrable.lean b/TauCeti/MeasureTheory/Function/L1Space/Integrable.lean
+index fa8e03393..36daa7e26 100644
+--- a/TauCeti/MeasureTheory/Function/L1Space/Integrable.lean
++++ b/TauCeti/MeasureTheory/Function/L1Space/Integrable.lean
+@@ -283,7 +283,8 @@ theorem integral_rpow_le_mul_integral_rpow_of_eLpNorm_le {X Y : Type*}
+       ENNReal.ofReal c * eLpNorm v (ENNReal.ofReal p) ν) :
+     ∫ x, u x ^ p ∂μ ≤ c ^ p * ∫ y, v y ^ p ∂ν := by
+   have hu : MemLp u (ENNReal.ofReal p) μ :=
+-    hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv.eLpNorm_lt_top)
++    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.mpr hp).ne').2
++      (hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv.eLpNorm_lt_top))
+   have hpow := ENNReal.rpow_le_rpow hle hp.le
+   rw [ENNReal.mul_rpow_of_nonneg _ _ hp.le, ENNReal.ofReal_rpow_of_nonneg hc hp.le,
+     hu.eLpNorm_rpow_eq_ofReal_integral hp hu_nn, hv.eLpNorm_rpow_eq_ofReal_integral hp hv_nn,
+diff --git a/TauCeti/MeasureTheory/Function/Lp/Basic.lean b/TauCeti/MeasureTheory/Function/Lp/Basic.lean
+index c3443e502..51851f7ee 100644
+--- a/TauCeti/MeasureTheory/Function/Lp/Basic.lean
++++ b/TauCeti/MeasureTheory/Function/Lp/Basic.lean
+@@ -420,7 +420,7 @@ variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞}
+ 
+ /-- For `0 < p < ∞`, the Bochner space `Lᵖ(μ; E)` is nonzero exactly when `E` is nonzero and some
+ measurable set has finite positive measure. -/
+-theorem nontrivial_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
++theorem nontrivial_Lp_iff (_hp0 : p ≠ 0) (hp : p ≠ ∞) :
+     Nontrivial (Lp E p μ) ↔ Nontrivial E ∧ ∃ s, MeasurableSet s ∧ μ s ≠ 0 ∧ μ s ≠ ∞ := by
+   constructor
+   · intro h
+@@ -430,7 +430,7 @@ theorem nontrivial_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+       obtain ⟨f, g, hfg⟩ := h
+       exact hfg (Lp.ext (.of_forall fun _ ↦ Subsingleton.elim _ _))
+     obtain ⟨f, hf⟩ := exists_ne (0 : Lp E p μ)
+-    obtain ⟨s, hs, hμs0, hμs⟩ := ((Lp.memLp f).aefinStronglyMeasurable hp0 hp)
++    obtain ⟨s, hs, hμs0, hμs⟩ := ((Lp.memLp f).aefinStronglyMeasurable hp)
+       |>.exists_measurableSet_measure_pos_lt_top fun h ↦ hf (Lp.eq_zero_iff_ae_eq_zero.2 h)
+     exact ⟨s, hs, hμs0.ne', hμs.ne⟩
+   · rintro ⟨_, s, hs, hμs0, hμs⟩
+@@ -464,12 +464,12 @@ variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞}
+ `0 < p < ∞`, vanishes almost everywhere on a null-measurable set `s` whose measurable subsets all
+ have measure `0` or `∞`. -/
+ theorem ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top {f : α → E} (hf : MemLp f p μ)
+-    (hp0 : p ≠ 0) (hp : p ≠ ∞) {s : Set α} (hs : NullMeasurableSet s μ)
++    (_hp0 : p ≠ 0) (hp : p ≠ ∞) {s : Set α} (hs : NullMeasurableSet s μ)
+     (h : ∀ t ⊆ s, MeasurableSet t → μ t = 0 ∨ μ t = ∞) : f =ᵐ[μ.restrict s] 0 := by
+   -- A nonzero `Lᵖ` function on `s` sees a measurable set of finite positive measure in `s`.
+   by_contra hne
+   obtain ⟨t, ht, ht0, htfin⟩ :=
+-    ((hf.restrict s).aefinStronglyMeasurable hp0 hp).exists_measurableSet_measure_pos_lt_top hne
++    ((hf.restrict s).aefinStronglyMeasurable hp).exists_measurableSet_measure_pos_lt_top hne
+   rw [Measure.restrict_apply ht] at ht0 htfin
+   obtain ⟨u, hut, hu, hμu⟩ := (ht.nullMeasurableSet.inter hs).exists_measurable_subset_ae_eq
+   rw [← measure_congr hμu] at ht0 htfin
+diff --git a/TauCeti/MeasureTheory/Function/Lp/Complete.lean b/TauCeti/MeasureTheory/Function/Lp/Complete.lean
+index 7e33f420f..4c2e4f4b6 100644
+--- a/TauCeti/MeasureTheory/Function/Lp/Complete.lean
++++ b/TauCeti/MeasureTheory/Function/Lp/Complete.lean
+@@ -79,7 +79,7 @@ theorem ae_tsum_lt_top_of_eLpNorm_le (hp : 1 ≤ p) {ι : Type*} [Countable ι]
+     (aestronglyMeasurable_of_eLpNorm_ne_top
+       ((hd i).trans_lt (ENNReal.lt_top_of_tsum_ne_top hb i)).ne).aemeasurable
+   exact ae_lt_top_of_eLpNorm_ne_top (zero_lt_one.trans_le hp).ne'
+-    (ne_top_of_le_ne_top hb ((eLpNorm_tsum_le hmeas hp).trans (tsum_le_tsum hd)))
++    (ne_top_of_le_ne_top hb ((eLpNorm_tsum_le_of_aemeasurable hmeas hp).trans (tsum_le_tsum hd)))
+ 
+ /-- **Almost-everywhere summability from `Lᵖ` bounds for `0 < p ≤ 1`.** For `0 < p ≤ 1`, if the
+ `Lᵖ` seminorms of a countable family of `[0, ∞]`-valued functions are bounded by a family `b` whose
+diff --git a/TauCeti/MeasureTheory/Function/Lp/Curry.lean b/TauCeti/MeasureTheory/Function/Lp/Curry.lean
+index 2f31b41db..ce06ca9ef 100644
+--- a/TauCeti/MeasureTheory/Function/Lp/Curry.lean
++++ b/TauCeti/MeasureTheory/Function/Lp/Curry.lean
+@@ -314,7 +314,9 @@ private theorem ae_dist_curryLp [Fact (1 ≤ p)] [SFinite ν] {f g : α × β 
+     (hf : MemLp f p (μ.prod ν)) (hg : MemLp g p (μ.prod ν)) :
+     ∀ᵐ x ∂μ, dist (curryLp p ν f x) (curryLp p ν g x) =
+       (eLpNorm (fun y ↦ (f - g) (x, y)) p ν).toReal := by
+-  filter_upwards [hf.ae_memLp_prod_right, hg.ae_memLp_prod_right] with x hfx hgx
++  filter_upwards [hf.ae_memLp_prod_right
++      (by exact (zero_lt_one.trans_le Fact.out).ne'), hg.ae_memLp_prod_right
++      (by exact (zero_lt_one.trans_le Fact.out).ne')] with x hfx hgx
+   rw [dist_eq_norm, ← curryLp_sub hfx hgx, ← toReal_eNorm, eNorm_curryLp (hfx.sub hgx)]
+ 
+ /-- The functions in `Lᵖ(μ ⊗ ν; E)` whose section classes are almost everywhere strongly
+@@ -332,8 +334,10 @@ private theorem isClosed_setOf_aestronglyMeasurable_curryLp [Fact (1 ≤ p)] [SF
+       eLpNorm (fun x ↦ (g n x).toReal) p μ = eLpNorm (⇑(F n) - ⇑F₀) p (μ.prod ν) := by
+     rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (hsub n).aestronglyMeasurable]
+     refine eLpNorm_congr_eNorm_ae (hg n).aemeasurable.ennreal_toReal.aestronglyMeasurable (hg n) ?_
+-    filter_upwards [(hsub n).ae_memLp_prod_right] with x hx
+-    rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx.ne, eNorm_eq_self]
++    filter_upwards [(hsub n).ae_memLp_prod_right
++      (by exact (zero_lt_one.trans_le Fact.out).ne')] with x hx
++    rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg,
++      ENNReal.ofReal_toReal hx.eLpNorm_ne_top, eNorm_eq_self]
+   have hr : TendstoInMeasure μ (fun n x ↦ (g n x).toReal) atTop 0 :=
+     tendstoInMeasure_of_tendsto_eLpNorm hp0 (by
+       simpa only [sub_zero, hnorm] using (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hlim)
+@@ -356,7 +360,9 @@ theorem MemLp.aestronglyMeasurable_curryLp [Fact (1 ≤ p)] (hp : p ≠ ∞) [Si
+     (fun f g _ hf hg hf' hg' ↦ (hf'.add hg').congr ?_)
+     isClosed_setOf_aestronglyMeasurable_curryLp
+     (fun f g hfg _ hf ↦ hf.congr (curryLp_congr_ae hfg)) hf
+-  filter_upwards [hf.ae_memLp_prod_right, hg.ae_memLp_prod_right] with x hfx hgx
++  filter_upwards [hf.ae_memLp_prod_right
++      (by exact (zero_lt_one.trans_le Fact.out).ne'), hg.ae_memLp_prod_right
++      (by exact (zero_lt_one.trans_le Fact.out).ne')] with x hfx hgx
+   exact (curryLp_add hfx hgx).symm
+ 
+ /-- **Iterated norm of the section map.** For `f ∈ Lᵖ(μ ⊗ ν; E)`, the `Lᵖ(μ)` seminorm of the
+@@ -367,14 +373,16 @@ theorem MemLp.eLpNorm_curryLp [Fact (1 ≤ p)] [SFinite ν] {f : α × β → E}
+     eLpNorm (curryLp p ν f) p μ = eLpNorm f p (μ.prod ν) := by
+   rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hf.aestronglyMeasurable]
+   refine eLpNorm_congr_eNorm_ae hmeas hf.aestronglyMeasurable.eLpNorm_prod_right ?_
+-  filter_upwards [hf.ae_memLp_prod_right] with x hx
++  filter_upwards [hf.ae_memLp_prod_right
++      (by exact (zero_lt_one.trans_le Fact.out).ne')] with x hx
+   rw [eNorm_curryLp hx, eNorm_eq_self]
+ 
+ /-- For `f ∈ Lᵖ(μ ⊗ ν; E)` with `p` finite and `ν` σ-finite, the section classes form an element
+ of `Lᵖ(μ; Lᵖ(ν; E))`. -/
+ theorem MemLp.memLp_curryLp [Fact (1 ≤ p)] (hp : p ≠ ∞) [SigmaFinite ν] {f : α × β → E}
+     (hf : MemLp f p (μ.prod ν)) : MemLp (curryLp p ν f) p μ := by
+-  rw [memLp_iff, hf.eLpNorm_curryLp (hf.aestronglyMeasurable_curryLp hp)]
++  rw [memLp_iff_eLpNorm_of_ne_zero (by exact (zero_lt_one.trans_le Fact.out).ne'),
++    hf.eLpNorm_curryLp (hf.aestronglyMeasurable_curryLp hp)]
+   exact hf.eLpNorm_lt_top
+ 
+ end Measurability
+@@ -396,13 +404,16 @@ def curryₗᵢ (hp : p ≠ ∞) : Lp E p (μ.prod ν) →ₗᵢ[𝕜] Lp (Lp E
+   map_add' F G := by
+     rw [← MemLp.toLp_add]
+     refine MemLp.toLp_congr _ _ ?_
+-    filter_upwards [curryLp_congr_ae (Lp.coeFn_add F G), (Lp.memLp F).ae_memLp_prod_right,
+-      (Lp.memLp G).ae_memLp_prod_right] with x hx hF hG
++    filter_upwards [curryLp_congr_ae (Lp.coeFn_add F G), (Lp.memLp F).ae_memLp_prod_right
++      (by exact (zero_lt_one.trans_le Fact.out).ne'),
++      (Lp.memLp G).ae_memLp_prod_right
++      (by exact (zero_lt_one.trans_le Fact.out).ne')] with x hx hF hG
+     rw [hx, Pi.add_apply, ← curryLp_add hF hG]
+   map_smul' c F := by
+     rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
+     refine MemLp.toLp_congr _ _ ?_
+-    filter_upwards [curryLp_congr_ae (Lp.coeFn_smul c F), (Lp.memLp F).ae_memLp_prod_right]
++    filter_upwards [curryLp_congr_ae (Lp.coeFn_smul c F), (Lp.memLp F).ae_memLp_prod_right
++      (by exact (zero_lt_one.trans_le Fact.out).ne')]
+       with x hx hF
+     rw [hx, Pi.smul_apply, ← curryLp_const_smul c hF]
+   norm_map' F := by
+@@ -420,7 +431,8 @@ theorem coeFn_curryₗᵢ (hp : p ≠ ∞) (F : Lp E p (μ.prod ν)) :
+ by the section `y ↦ F (x, y)`. -/
+ theorem ae_ae_curryₗᵢ_apply (hp : p ≠ ∞) (F : Lp E p (μ.prod ν)) :
+     ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, curryₗᵢ 𝕜 E μ ν hp F x y = F (x, y) := by
+-  filter_upwards [coeFn_curryₗᵢ 𝕜 hp F, (Lp.memLp F).ae_memLp_prod_right] with x hx hFx
++  filter_upwards [coeFn_curryₗᵢ 𝕜 hp F, (Lp.memLp F).ae_memLp_prod_right
++      (by exact (zero_lt_one.trans_le Fact.out).ne')] with x hx hFx
+   rw [hx]
+   exact coeFn_curryLp hFx
+ 
+@@ -464,7 +476,7 @@ private theorem indicatorConstLp_mem_range_curryₗᵢ (hp : p ≠ ∞) {s : Set
+         s.indicator fun _ ↦ eLpNorm g p ν := by
+       ext1 x
+       by_cases hx : x ∈ s <;> simp [f, hx]
+-    rw [memLp_iff, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hf, hsec,
++    rw [memLp_iff_eLpNorm_of_ne_zero hp0, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hf, hsec,
+       eLpNorm_indicator_const hs.nullMeasurableSet hp0 hp, eNorm_eq_self]
+     exact ENNReal.mul_lt_top (Lp.eLpNorm_lt_top g)
+       (ENNReal.rpow_lt_top_of_nonneg (by positivity) hμs)
+diff --git a/TauCeti/MeasureTheory/Function/Lp/DominatedConvergence.lean b/TauCeti/MeasureTheory/Function/Lp/DominatedConvergence.lean
+index f0bd343dc..602b7a7d7 100644
+--- a/TauCeti/MeasureTheory/Function/Lp/DominatedConvergence.lean
++++ b/TauCeti/MeasureTheory/Function/Lp/DominatedConvergence.lean
+@@ -94,7 +94,7 @@ theorem tendsto_eLpNorm_sub_of_ae_tendsto {α ι F G : Type*} [MeasurableSpace 
+         simp_rw [ENNReal.mul_rpow_of_nonneg _ _ hr.le]
+         rw [lintegral_const_mul' _ _ (by simp [hr.le])]
+         exact ENNReal.mul_ne_top (by simp [hr.le])
+-          (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hq0 hq hb).ne)
++          (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hq0 hq hb.eLpNorm_lt_top).ne)
+       (hlim.mono fun x hx => by
+         simpa [hr] using (hx.sub (tendsto_const_nhds (x := g x))).eNorm.ennrpow_const q.toReal)
+   simpa only [ENNReal.zero_rpow_of_pos (one_div_pos.2 hr)] using
+diff --git a/TauCeti/MeasureTheory/Function/Lp/Duality.lean b/TauCeti/MeasureTheory/Function/Lp/Duality.lean
+index a863364bd..aa924a7e3 100644
+--- a/TauCeti/MeasureTheory/Function/Lp/Duality.lean
++++ b/TauCeti/MeasureTheory/Function/Lp/Duality.lean
+@@ -330,7 +330,8 @@ theorem tendsto_integral_mul_integral_inner_of_tendsto_eLpNorm_eLpNorm_sub {𝕜
+     (by simpa using ENNReal.Tendsto.const_mul hlim' (Or.inr hθ.eLpNorm_ne_top))
+     (Eventually.of_forall fun _ ↦ zero_le) ?_
+   filter_upwards [hlim'.eventually_lt_const ENNReal.zero_lt_top] with i hi
+-  have hPw : MemLp (P - w i) q ρ := (hmix i).trans_lt hi
++  have hPw : MemLp (P - w i) q ρ :=
++    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero q p)).2 ((hmix i).trans_lt hi)
+   have hint : Integrable (θ * (P - w i)) ρ := hθ.integrable_mul hPw
+   have hθP : Integrable (fun b ↦ θ b * P b) ρ :=
+     (hint.add (hθu i)).congr (ae_of_all _ fun b ↦ by simp [w, mul_sub])
+@@ -435,7 +436,7 @@ private theorem exists_simpleFunc_inner_eq_rpow {H : Type*} [NormedAddCommGroup
+   refine ⟨g, SimpleFunc.FinMeasSupp.integrable ?_,
+     by rw [hg]; exact hφ.ofReal_rpow_sub_two_smul 𝕜 hq,
+     by rw [hg]; exact hφ.eLpNorm_ofReal_rpow_sub_two_smul_le 𝕜 hq, fun x => ?_⟩
+-  · exact ((SimpleFunc.memLp_iff_finMeasSupp hqq.ne_zero hq).1 hφ).map (by simp)
++  · exact ((SimpleFunc.memLp_iff_finMeasSupp hq).1 hφ).map (by simp)
+   · simpa [g] using inner_ofReal_rpow_sub_two_smul (𝕜 := 𝕜) (by linarith : q.toReal ≠ 0) (φ x)
+ 
+ /-- **Norming by simple functions, inner product version, `q < ∞`.** Let `q < ∞` and `q'` be
+@@ -560,7 +561,8 @@ private theorem eLpNorm_indicator_le_mul_measure_of_forall_enorm_integral_mul_le
+     gcongr
+     exact Measure.restrict_le_self
+   have hgmem : MemLp (g.restrict F) 1 μ :=
+-    memLp_iff.2 (hgF.trans_lt (ENNReal.mul_lt_top hFtop (g.memLp_top μ).eLpNorm_lt_top))
++    (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
++      (hgF.trans_lt (ENNReal.mul_lt_top hFtop (g.memLp_top μ).eLpNorm_lt_top))
+   calc ‖∫ x, F.indicator h x * g x ∂μ‖ₑ = ‖∫ x, h x * g.restrict F x ∂μ‖ₑ := by
+         congr 2 with x
+         rw [SimpleFunc.restrict_apply _ hFm]
+@@ -699,7 +701,7 @@ theorem AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_inner_le
+       mul_comm]
+   calc ‖∫ x, ((‖h x‖ : ℝ) : 𝕜) * g x ∂μ‖ₑ = ‖∫ x, ⟪h x, g₁ x⟫_𝕜 ∂μ‖ₑ := by rw [hint]
+     _ ≤ C * eLpNorm g₁ 1 μ :=
+-        hC g₁ _ (g.measure_support_lt_top_of_memLp hg one_ne_zero ENNReal.one_ne_top).ne
++        hC g₁ _ (g.measure_support_lt_top_of_memLp hg ENNReal.one_ne_top).ne
+           (fun x hx ↦ by simp [g₁, Function.notMem_support.1 hx])
+           ((g.memLp_top μ).of_le hg₁m (ae_of_all _ hg₁))
+     _ ≤ C * eLpNorm g 1 μ := by gcongr; exact eLpNorm_mono hg₁m hg₁
+@@ -851,7 +853,7 @@ private theorem eLpNorm_simpleFunc_le_add_eLpNorm_sub
+     {φ : SimpleFunc α X} (hφ : MemLp φ q μ) :
+     eLpNorm φ q μ ≤ C + eLpNorm (h - ⇑φ) q μ := by
+   have hφfin : μ (Function.support φ) < ∞ := SimpleFunc.finMeasSupp_iff_support.1
+-    ((SimpleFunc.memLp_iff_finMeasSupp hqq.ne_zero hq).1 hφ)
++    ((SimpleFunc.memLp_iff_finMeasSupp hq).1 hφ)
+   have hsub : AEStronglyMeasurable (h - ⇑φ) μ :=
+     hh.aestronglyMeasurable.sub φ.aestronglyMeasurable
+   refine ENNReal.le_of_forall_lt_one_mul_le fun a ha ↦ ?_
+@@ -1142,7 +1144,7 @@ theorem Lp.exists_eLpNorm_le_one_and_lt_re_inner {E : Type*} [NormedAddCommGroup
+   by_contra! H
+   refine hc.not_ge ?_
+   -- `h` vanishes off a measurable set `t` on which `μ` is σ-finite: argue on `μ|_t`.
+-  have hfin := MemLp.aefinStronglyMeasurable (Lp.memLp h) two_ne_zero ENNReal.ofNat_ne_top
++  have hfin := MemLp.aefinStronglyMeasurable (Lp.memLp h) ENNReal.ofNat_ne_top
+   have ht : MeasurableSet hfin.sigmaFiniteSet := hfin.measurableSet
+   have := hfin.sigmaFinite_restrict
+   rw [← eLpNorm_congr_ae (indicator_ae_eq_of_restrict_compl_ae_eq_zero ht hfin.ae_eq_zero_compl),
+diff --git a/TauCeti/MeasureTheory/Function/Lp/Exponent.lean b/TauCeti/MeasureTheory/Function/Lp/Exponent.lean
+index c07323f52..f8bacd1b8 100644
+--- a/TauCeti/MeasureTheory/Function/Lp/Exponent.lean
++++ b/TauCeti/MeasureTheory/Function/Lp/Exponent.lean
+@@ -165,7 +165,8 @@ theorem exists_opNorm_le_and_ae_eq_of_eLpNorm_le {G : Type*} [NontriviallyNormed
+     have h := hT (ofExponentLEL 𝕜 F hpq f) (by rw [coeFn_ofExponentLEL]; exact Lp.memLp f)
+     rwa [coeFn_ofExponentLEL] at h
+   have hmem (f : Lp F q ν) : MemLp (T (ofExponentLEL 𝕜 F hpq f)) q ν :=
+-    memLp_iff.2 ((hle f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (Lp.eLpNorm_lt_top f)))
++    (memLp_iff_eLpNorm_of_ne_zero (ne_of_gt (lt_of_lt_of_le zero_lt_one Fact.out))).2
++      ((hle f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (Lp.eLpNorm_lt_top f)))
+   let S : Lp F q ν →ₗ[𝕜] Lp G q ν :=
+     { toFun f := (hmem f).toLp _
+       map_add' f g := by
+diff --git a/TauCeti/MeasureTheory/Function/Lp/IntermediateExponent.lean b/TauCeti/MeasureTheory/Function/Lp/IntermediateExponent.lean
+index d6c227848..efa8131d0 100644
+--- a/TauCeti/MeasureTheory/Function/Lp/IntermediateExponent.lean
++++ b/TauCeti/MeasureTheory/Function/Lp/IntermediateExponent.lean
+@@ -81,6 +81,7 @@ theorem MemLp.of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞} (hf₀ : Me
+   · rwa [top_le_iff.1 h₁] at hf₁
+   have hp0 : p ≠ 0 := (hp₀.bot_lt.trans_le h₀).ne'
+   have hmeas := hf₀.aestronglyMeasurable
++  apply (memLp_iff_eLpNorm_of_ne_zero hp0).2
+   refine (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp hmeas).2 ?_
+   have hI₀ := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp₀ (ne_top_of_le_ne_top hp h₀)
+     hf₀.eLpNorm_lt_top
+@@ -223,20 +224,22 @@ finite. -/
+ theorem memLp_indicator_of_setLIntegral_rpow_ne_top {f : α → E} (hf : AEStronglyMeasurable f μ)
+     {s : ℝ≥0∞} (hs0 : s ≠ 0) (hs : s ≠ ∞) {S : Set α} (hS : NullMeasurableSet S μ)
+     (hfin : ∫⁻ x in S, ‖f x‖ₑ ^ s.toReal ∂μ ≠ ∞) : MemLp (S.indicator f) s μ := by
+-  rw [MemLp, eLpNorm_indicator_eq_setLIntegral_rpow hf hs0 hs hS]
++  rw [memLp_iff_eLpNorm_of_ne_zero hs0, eLpNorm_indicator_eq_setLIntegral_rpow hf hs0 hs hS]
+   exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hfin
+ 
+ /-- A function in `Lᵖ` is the sum of a function in `L^{p₀}` and a function in `L^{p₁}` for every
+ `p₀ ≤ p ≤ p₁`, each of norm at most `‖f‖_p`. This is the inclusion `Lᵖ ⊆ L^{p₀} + L^{p₁}`. -/
+ theorem MemLp.exists_add_ae_eq_of_le_of_le {f : α → E} {p₀ p p₁ : ℝ≥0∞} (hf : MemLp f p μ)
+-    (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) :
++    (hp₀ : p₀ ≠ 0) (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) :
+     ∃ g h : α → E, MemLp g p₀ μ ∧ eLpNorm g p₀ μ ≤ eLpNorm f p μ ∧
+       MemLp h p₁ μ ∧ eLpNorm h p₁ μ ≤ eLpNorm f p μ ∧ g + h =ᵐ[μ] f := by
+   -- Split `f` at the level `‖f‖_p`.
+   have hf' := hf.aestronglyMeasurable
+   have hg := eLpNorm_indicator_eLpNorm_lt_enorm_le hf' h₀
+   have hh := eLpNorm_indicator_enorm_le_eLpNorm_le hf' h₁
+-  refine ⟨_, _, hg.trans_lt hf.eLpNorm_lt_top, hg, hh.trans_lt hf.eLpNorm_lt_top, hh,
++  have hp₁ : p₁ ≠ 0 := (hp₀.bot_lt.trans_le (h₀.trans h₁)).ne'
++  refine ⟨_, _, (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hg.trans_lt hf.eLpNorm_lt_top), hg,
++    (memLp_iff_eLpNorm_of_ne_zero hp₁).2 (hh.trans_lt hf.eLpNorm_lt_top), hh,
+     Filter.Eventually.of_forall fun x => ?_⟩
+   by_cases hx : eLpNorm f p μ < ‖f x‖ₑ
+   · simp [hx, not_le.2 hx]
+@@ -244,10 +247,10 @@ theorem MemLp.exists_add_ae_eq_of_le_of_le {f : α → E} {p₀ p p₁ : ℝ≥0
+ 
+ /-- An element of `Lᵖ` is the sum of an element of `L^{p₀}` and an element of `L^{p₁}` for every
+ `p₀ ≤ p ≤ p₁`, each of norm at most `‖f‖_p`. -/
+-theorem Lp.exists_add_ae_eq_of_le_of_le {p₀ p p₁ : ℝ≥0∞} (f : Lp E p μ) (h₀ : p₀ ≤ p)
++theorem Lp.exists_add_ae_eq_of_le_of_le {p₀ p p₁ : ℝ≥0∞} (f : Lp E p μ) (hp₀ : p₀ ≠ 0) (h₀ : p₀ ≤ p)
+     (h₁ : p ≤ p₁) :
+     ∃ (g : Lp E p₀ μ) (h : Lp E p₁ μ), ⇑g + ⇑h =ᵐ[μ] f ∧ ‖g‖ ≤ ‖f‖ ∧ ‖h‖ ≤ ‖f‖ := by
+-  obtain ⟨g, h, hg, hgf, hh, hhf, hgh⟩ := (Lp.memLp f).exists_add_ae_eq_of_le_of_le h₀ h₁
++  obtain ⟨g, h, hg, hgf, hh, hhf, hgh⟩ := (Lp.memLp f).exists_add_ae_eq_of_le_of_le hp₀ h₀ h₁
+   refine ⟨hg.toLp g, hh.toLp h, ?_, ?_, ?_⟩
+   · filter_upwards [hg.coeFn_toLp, hh.coeFn_toLp, hgh] with a ha hb hab
+     rw [Pi.add_apply, ha, hb]
+diff --git a/TauCeti/MeasureTheory/Function/Lp/Iterated.lean b/TauCeti/MeasureTheory/Function/Lp/Iterated.lean
+index 412eb7386..65e86a387 100644
+--- a/TauCeti/MeasureTheory/Function/Lp/Iterated.lean
++++ b/TauCeti/MeasureTheory/Function/Lp/Iterated.lean
+@@ -273,7 +273,8 @@ theorem tendsto_eLpNorm_integral_norm_sq_sub [SFinite μ] [SFinite ν] {E ι : T
+   have hK_sq : ∀ᶠ k in l, Integrable (fun p : α × β ↦ ‖K k p.1 p.2‖ ^ 2) (μ.prod ν) := by
+     filter_upwards [hK_lim.eventually (eventually_lt_nhds ENNReal.zero_lt_top)] with k hk
+     have hk_mem : MemLp (Function.uncurry (K k)) 2 (μ.prod ν) := by
+-      simpa only [sub_add_cancel] using MemLp.add (memLp_iff.mpr hk) hf
++      simpa only [sub_add_cancel] using
++        MemLp.add ((memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr hk) hf
+     exact (memLp_two_iff_integrable_sq_norm hk_mem.aestronglyMeasurable).mp hk_mem
+   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+     (tendsto_eLpNorm_norm_sq_sub hf hK_lim) (.of_forall fun _ ↦ zero_le) ?_
+@@ -305,13 +306,10 @@ end TauCeti
+ 
+ /-- If `f ∈ Lᵖ(μ ⊗ ν)` then almost every section `y ↦ f (x, y)` is in `Lᵖ(ν)`. -/
+ theorem MeasureTheory.MemLp.ae_memLp_prod_right [SFinite ν] {f : α × β → ε}
+-    (hf : MemLp f p (μ.prod ν)) : ∀ᵐ x ∂μ, MemLp (fun y ↦ f (x, y)) p ν := by
++    (hf : MemLp f p (μ.prod ν)) (hp0 : p ≠ 0) :
++    ∀ᵐ x ∂μ, MemLp (fun y ↦ f (x, y)) p ν := by
+   have h : eLpNorm (fun x ↦ eLpNorm (fun y ↦ f (x, y)) p ν) p μ < ∞ := by
+     rw [← TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hf.aestronglyMeasurable]
+-    exact hf
+-  set g : α → ℝ≥0∞ := fun x ↦ eLpNorm (fun y ↦ f (x, y)) p ν with hg
+-  suffices ∀ᵐ x ∂μ, g x < ∞ from this.mono fun x hx ↦ hx
+-  rcases eq_or_ne p 0 with rfl | hp0
+-  · filter_upwards [hf.aestronglyMeasurable.prodMk_left] with x hx
+-    simp [hg, eLpNorm_exponent_zero hx]
+-  · exact TauCeti.ae_lt_top_of_eLpNorm_ne_top hp0 h.ne
++    exact hf.eLpNorm_lt_top
++  filter_upwards [TauCeti.ae_lt_top_of_eLpNorm_ne_top hp0 h.ne] with x hx
++  exact (memLp_iff_eLpNorm_of_ne_zero hp0).2 hx
+diff --git a/TauCeti/MeasureTheory/Function/Lp/LinearIsometry.lean b/TauCeti/MeasureTheory/Function/Lp/LinearIsometry.lean
+index e8b1972bb..e49e453f6 100644
+--- a/TauCeti/MeasureTheory/Function/Lp/LinearIsometry.lean
++++ b/TauCeti/MeasureTheory/Function/Lp/LinearIsometry.lean
+@@ -140,7 +140,7 @@ theorem continuous_compLpₗᵢ {X : Type*} [TopologicalSpace X] (hp : p ≠ ∞
+     (Lp.simpleFunc.denseRange hp)
+     (fun x => ((f x).compLpₗᵢ p μ).isometry.lipschitzWith) ?_
+   rintro _ ⟨φ, rfl⟩
+-  induction φ using Lp.simpleFunc.induction (one_pos.trans_le Fact.out).ne' hp with
++  induction φ using Lp.simpleFunc.induction hp with
+   | indicatorConst c hs hμs =>
+     simp_rw [Lp.simpleFunc.coe_indicatorConst, compLpₗᵢ_indicatorConstLp]
+     have hlip : LipschitzWith (Real.toNNReal (μ.real _ ^ (1 / p.toReal)))
+diff --git a/TauCeti/MeasureTheory/Function/Lp/MixedNorm/Interchange.lean b/TauCeti/MeasureTheory/Function/Lp/MixedNorm/Interchange.lean
+index 745e14655..e4fd0ae69 100644
+--- a/TauCeti/MeasureTheory/Function/Lp/MixedNorm/Interchange.lean
++++ b/TauCeti/MeasureTheory/Function/Lp/MixedNorm/Interchange.lean
+@@ -565,18 +565,16 @@ theorem minkowskiContraction_injective [NormedAlgebra ℝ 𝕜] (hpq : p ≤ q)
+     Function.Injective (minkowskiContraction 𝕜 X μ ν p q) := by
+   let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
+   have hp : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
+-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+-  have hq0 : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+   refine (injective_iff_map_eq_zero (minkowskiContraction 𝕜 X μ ν p q)).2 fun Φ hΦ ↦ ?_
+   -- For each finite-measure `A`, the integral of `Φ` over `A` has vanishing set integrals, so it
+   -- vanishes; then `Φ` itself has vanishing set integrals.
+   have hA (A : Set S) (hA : MeasurableSet A) (hμA : μ A < ∞) : ∫ s in A, Φ s ∂μ = 0 := by
+-    refine (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hq0 hq
++    refine (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hq
+       (fun _ _ hνB ↦ integrableOn_Lp_of_measure_ne_top _ Fact.out hνB.ne) fun B hB hνB ↦ ?_
+     rw [← setIntegral_setIntegral_minkowskiContraction (𝕜 := 𝕜) hpq hq Φ hA hB hμA.ne hνB.ne, hΦ,
+       ← setIntegralLp_apply (𝕜 := ℝ) B hνB, map_zero, ← setIntegralLp_apply (𝕜 := ℝ) A hμA,
+       map_zero]
+-  exact (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hp0 hp
++  exact (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hp
+     (fun _ _ hμA ↦ integrableOn_Lp_of_measure_ne_top _ Fact.out hμA.ne) hA
+ 
+ variable (𝕜 X μ ν p) in
+diff --git a/TauCeti/MeasureTheory/Function/Lp/MixedNorm/Series.lean b/TauCeti/MeasureTheory/Function/Lp/MixedNorm/Series.lean
+index 0e35a6722..f43550c19 100644
+--- a/TauCeti/MeasureTheory/Function/Lp/MixedNorm/Series.lean
++++ b/TauCeti/MeasureTheory/Function/Lp/MixedNorm/Series.lean
+@@ -35,7 +35,7 @@ of an evolution equation is assembled from frequency-localized pieces `gⱼ(t) =
+ piece is controlled in a mixed norm: the data `∑ⱼ fⱼ` may lie only in a completed space of
+ distributions, with no meaning of `T(t)` on it, while the series of the pieces converges.
+ 
+-Minkowski's inequality for series (`eLpNorm_tsum_le`) bounds the mixed norm of
++Minkowski's inequality for series (`eLpNorm_tsum_le_of_aemeasurable`) bounds the mixed norm of
+ `b ↦ ∑ᵢ ‖gᵢ(b)‖_{L^r}` by `∑ᵢ ‖gᵢ‖_{L^q_b L^r_x}`, so `∑ᵢ ‖gᵢ(b)‖_{L^r}` is finite for almost every
+ `b`; at such `b` the series converges absolutely in the Banach space `L^r(μ)`, with tails
+ `‖U(b) - ∑_{i ∈ s} gᵢ(b)‖_{L^r} ≤ ∑_{i ∉ s} ‖gᵢ(b)‖_{L^r}`
+@@ -94,7 +94,7 @@ private theorem exists_ae_tsum_lt_top_and_eLpNorm_sub_sum_le [CompleteSpace F] [
+   -- almost every `b`.
+   have hfin : ∀ᵐ b ∂ρ, ∑' i, eLpNorm (g i b) r μ < ∞ :=
+     TauCeti.ae_lt_top_of_eLpNorm_ne_top (zero_lt_one.trans_le hq).ne'
+-      ((eLpNorm_tsum_le (fun i ↦ (hg i).aemeasurable_eLpNorm_Lp .rfl r) hq).trans_lt
++      ((eLpNorm_tsum_le_of_aemeasurable (fun i ↦ (hg i).aemeasurable_eLpNorm_Lp .rfl r) hq).trans_lt
+         hsum.lt_top).ne
+   have hex (b : β) : ∃ v : Lp F r μ, ∑' i, eLpNorm (g i b) r μ ≠ ∞ →
+       (∀ s : Finset ι, eLpNorm (⇑v - ⇑(∑ i ∈ s, g i b)) r μ ≤
+@@ -140,7 +140,8 @@ theorem exists_tendsto_eLpNorm_eLpNorm_sub_sum_of_tsum_ne_top [CompleteSpace F]
+       eLpNorm (fun b ↦ eLpNorm (⇑(U b) - ⇑(∑ i ∈ s, g i b)) r μ) q ρ ≤
+         ∑' i : ↥(s : Set ι)ᶜ, eLpNorm (fun b ↦ eLpNorm (g i b) r μ) q ρ := by
+     refine (eLpNorm_mono_eNorm_ae (hmeas s).aestronglyMeasurable ?_).trans
+-      (eLpNorm_tsum_le (ι := ↥(s : Set ι)ᶜ) (fun i ↦ (hg i).aemeasurable_eLpNorm_Lp .rfl r) hq)
++      (eLpNorm_tsum_le_of_aemeasurable (ι := ↥(s : Set ι)ᶜ)
++        (fun i ↦ (hg i).aemeasurable_eLpNorm_Lp .rfl r) hq)
+     filter_upwards [hgood] with b hb
+     simpa only [eNorm_eq_self] using hb.2.1 s
+   refine ⟨U, ?_, ?_, ?_⟩
+diff --git a/TauCeti/MeasureTheory/Function/Lp/Norm.lean b/TauCeti/MeasureTheory/Function/Lp/Norm.lean
+index a8c6e7d58..2255db653 100644
+--- a/TauCeti/MeasureTheory/Function/Lp/Norm.lean
++++ b/TauCeti/MeasureTheory/Function/Lp/Norm.lean
+@@ -849,10 +849,12 @@ theorem Lp.ofReal_norm_add_mul_norm {α E : Type*} [MeasurableSpace α] {μ : Me
+ `L^{p₁}` functions. -/
+ theorem memLp_of_eLpNorm_add_mul_ne_top {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+     [NormedAddCommGroup E] {p₀ p₁ : ℝ≥0∞} {f₀ f₁ : α → E} {t : ℝ} (ht : 0 < t)
++    (hp₀ : p₀ ≠ 0) (hp₁ : p₁ ≠ 0)
+     (hfin : eLpNorm f₀ p₀ μ + ENNReal.ofReal t * eLpNorm f₁ p₁ μ ≠ ∞) :
+     MemLp f₀ p₀ μ ∧ MemLp f₁ p₁ μ := by
+   obtain ⟨hfin₀, hfin₁⟩ := ENNReal.add_ne_top.1 hfin
+-  refine ⟨memLp_iff.2 hfin₀.lt_top, memLp_iff.2 (lt_top_iff_ne_top.2 fun htop => hfin₁ ?_)⟩
++  refine ⟨(memLp_iff_eLpNorm_of_ne_zero hp₀).2 hfin₀.lt_top,
++    (memLp_iff_eLpNorm_of_ne_zero hp₁).2 (lt_top_iff_ne_top.2 fun htop => hfin₁ ?_)⟩
+   rw [htop, ENNReal.mul_top (by simpa using ht)]
+ 
+ /-- An `eLpNorm` bound `‖g‖_q ≤ B ‖u‖_p`, with `u` a representative of `v ∈ Lᵖ`, is the norm
+@@ -871,23 +873,25 @@ theorem MemLp.norm_toLp_le_of_eLpNorm_le {α β E F : Type*} [MeasurableSpace α
+ number. -/
+ theorem memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul {α ε ε' : Type*} [MeasurableSpace α]
+     [TopologicalSpace ε] [ENorm ε] [TopologicalSpace ε'] [ENorm ε'] {μ : Measure α} {p : ℝ≥0∞}
+-    {g : α → ε} {f : α → ε'} {K : ℝ≥0} {N : ℝ} (hN : 0 ≤ N)
++    {g : α → ε} {f : α → ε'} {K : ℝ≥0} {N : ℝ} (hN : 0 ≤ N) (hp : p ≠ 0)
+     (hgf : eLpNorm g p μ ≤ K * eLpNorm f p μ) (hf : eLpNorm f p μ ≤ ENNReal.ofReal N) :
+     MemLp g p μ ∧ (eLpNorm g p μ).toReal ≤ K * N := by
+   have h : eLpNorm g p μ ≤ ENNReal.ofReal (K * N) := by
+     rw [ENNReal.ofReal_mul K.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+     exact hgf.trans (by gcongr)
+-  exact ⟨memLp_iff.2 (h.trans_lt ENNReal.ofReal_lt_top),
++  exact ⟨(memLp_iff_eLpNorm_of_ne_zero hp).2 (h.trans_lt ENNReal.ofReal_lt_top),
+     ENNReal.toReal_le_of_le_ofReal (by positivity) h⟩
+ 
+ /-- An almost everywhere limit of functions bounded by `C < ∞` in `Lᵖ` is in `Lᵖ`. -/
+ theorem memLp_of_ae_tendsto_of_eLpNorm_le {α ι V : Type*} [MeasurableSpace α] {μ : Measure α}
+     [NormedAddCommGroup V] {u : Filter ι} [u.NeBot] [u.IsCountablyGenerated] {p : ℝ≥0∞}
+-    {f : ι → α → V} {g : α → V} {C : ℝ≥0∞} (hC : C ≠ ∞) (hbdd : ∀ᶠ i in u, eLpNorm (f i) p μ ≤ C)
++    {f : ι → α → V} {g : α → V} {C : ℝ≥0∞} (hC : C ≠ ∞) (hp : p ≠ 0)
++    (hbdd : ∀ᶠ i in u, eLpNorm (f i) p μ ≤ C)
+     (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hlim : ∀ᵐ x ∂μ, Tendsto (f · x) u (𝓝 (g x))) :
+     MemLp g p μ :=
+-  (Lp.eLpNorm_le_of_ae_tendsto hbdd hf (aestronglyMeasurable_of_tendsto_ae u hf hlim)
+-    hlim).trans_lt hC.lt_top
++  (memLp_iff_eLpNorm_of_ne_zero hp).2
++    ((Lp.eLpNorm_le_of_ae_tendsto hbdd hf (aestronglyMeasurable_of_tendsto_ae u hf hlim)
++      hlim).trans_lt hC.lt_top)
+ 
+ section Restrict
+ 
+@@ -1075,7 +1079,8 @@ theorem MemLp.eLpNorm_rpow_toReal_eq_enorm_integral {V : Type*} [NormedAddCommGr
+ theorem integral_norm_rpow_le_toReal_rpow_of_eLpNorm_le {V : Type*} [NormedAddCommGroup V]
+     {f : α → V} {p : ℝ} (hp : 0 < p) {B : ℝ≥0∞} (hB : B ≠ ∞)
+     (hfB : eLpNorm f (ENNReal.ofReal p) μ ≤ B) : ∫ x, ‖f x‖ ^ p ∂μ ≤ B.toReal ^ p := by
+-  have hf : MemLp f (ENNReal.ofReal p) μ := hfB.trans_lt hB.lt_top
++  have hf : MemLp f (ENNReal.ofReal p) μ :=
++    (memLp_iff_eLpNorm_of_ne_zero (ne_of_gt (ENNReal.ofReal_pos.mpr hp))).2 (hfB.trans_lt hB.lt_top)
+   rw [hf.eLpNorm_eq_integral_rpow_norm (by simpa using hp) ENNReal.ofReal_ne_top,
+     ENNReal.toReal_ofReal hp.le, ENNReal.ofReal_le_iff_le_toReal hB] at hfB
+   have hI : 0 ≤ ∫ x, ‖f x‖ ^ p ∂μ := integral_nonneg fun x ↦ by positivity
+diff --git a/TauCeti/MeasureTheory/Function/Lp/Product.lean b/TauCeti/MeasureTheory/Function/Lp/Product.lean
+index d4bd50ef1..e2ebcd728 100644
+--- a/TauCeti/MeasureTheory/Function/Lp/Product.lean
++++ b/TauCeti/MeasureTheory/Function/Lp/Product.lean
+@@ -99,7 +99,46 @@ theorem MemLp.op_fst_snd {op : E → F → G} (hop : Continuous op.uncurry)
+     (hf : MemLp f p μ) (hg : MemLp g p ν) :
+     MemLp (fun z : α × β => op (f z.1) (g z.2)) p (μ.prod ν) := by
+   obtain ⟨C, hC⟩ := hop_norm
+-  rw [memLp_iff]
++  rcases eq_or_ne p 0 with rfl | hp0
++  · by_cases hν : SFinite ν
++    · let := hν
++      refine memLp_zero_iff.2 ⟨hop.comp_aestronglyMeasurable₂ hf.aestronglyMeasurable.comp_fst
++        hg.aestronglyMeasurable.comp_snd, ?_⟩
++      have hsub : Function.support (fun z : α × β => ‖op (f z.1) (g z.2)‖ₑ) ⊆
++          Function.support (fun x => ‖f x‖ₑ) ×ˢ Function.support (fun y => ‖g y‖ₑ) := by
++        intro z hz
++        simp only [Set.mem_prod, Function.mem_support] at hz ⊢
++        constructor
++        · intro h
++          have hh := hC (f z.1) (g z.2)
++          have h0 : ‖f z.1‖₊ = 0 := by simpa [eNorm_eq_nnNorm] using h
++          have h' : ‖f z.1‖ = 0 := by
++            simpa using congrArg (fun x : ℝ≥0 => (x : ℝ)) h0
++          rw [h'] at hh
++          simp only [mul_zero, zero_mul] at hh
++          apply hz
++          have h0 : ‖op (f z.1) (g z.2)‖₊ = 0 := by
++            apply NNReal.eq
++            simpa using le_antisymm hh (norm_nonneg _)
++          simpa [eNorm_eq_nnNorm] using h0
++        · intro h
++          have hh := hC (f z.1) (g z.2)
++          have h0 : ‖g z.2‖₊ = 0 := by simpa [eNorm_eq_nnNorm] using h
++          have h' : ‖g z.2‖ = 0 := by
++            simpa using congrArg (fun x : ℝ≥0 => (x : ℝ)) h0
++          rw [h'] at hh
++          simp only [mul_zero] at hh
++          apply hz
++          have h0 : ‖op (f z.1) (g z.2)‖₊ = 0 := by
++            apply NNReal.eq
++            simpa using le_antisymm hh (norm_nonneg _)
++          simpa [eNorm_eq_nnNorm] using h0
++      exact (measure_mono hsub).trans_lt (by
++        rw [Measure.prod_prod]
++        exact ENNReal.mul_lt_top hf.measure_support_lt_top hg.measure_support_lt_top)
++    · rw [Measure.prod_eq_zero_of_not_sfinite hν]
++      simp
++  rw [memLp_iff_eLpNorm_of_ne_zero hp0]
+   refine (eLpNorm_op_fst_snd_le hop C.toNNReal (fun a b => (hC a b).trans ?_)
+     hf.aestronglyMeasurable hg.aestronglyMeasurable).trans_lt
+     (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top)
+diff --git a/TauCeti/MeasureTheory/Function/LpSeminorm/AddMeasure.lean b/TauCeti/MeasureTheory/Function/LpSeminorm/AddMeasure.lean
+index c77b495f5..e93f53747 100644
+--- a/TauCeti/MeasureTheory/Function/LpSeminorm/AddMeasure.lean
++++ b/TauCeti/MeasureTheory/Function/LpSeminorm/AddMeasure.lean
+@@ -254,14 +254,25 @@ theorem MemLp.restrict_of_subset_iUnion {ι : Type*} [Finite ι] {f : α → ε}
+   refine MemLp.mono_measure (Measure.restrict_mono_set μ hs) ?_
+   -- For `1 ≤ p` this is subadditivity of `eLpNorm`; below `1`, that of `∫⁻ ‖f‖ₑ ^ p`.
+   rcases le_or_gt 1 p with hp | hp
+-  · exact memLp_iff.2 ((eLpNorm_restrict_le_sum_of_subset_iUnion f hp subset_rfl).trans_lt
++  · exact (memLp_iff_eLpNorm_of_ne_zero (ne_of_gt (lt_of_lt_of_le zero_lt_one hp))).2
++      ((eLpNorm_restrict_le_sum_of_subset_iUnion f hp subset_rfl).trans_lt
+       (ENNReal.sum_lt_top.2 fun i _ => (hf i).eLpNorm_lt_top))
+   have hm : AEStronglyMeasurable f (μ.restrict (⋃ i, t i)) :=
+     aestronglyMeasurable_iUnion_iff.2 fun i => (hf i).aestronglyMeasurable
+   rcases eq_or_ne p 0 with rfl | hp0
+-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm
++  · refine memLp_zero_iff.2 ⟨hm, ?_⟩
++    calc
++      (μ.restrict (⋃ i, t i)) (Function.support fun x => ‖f x‖ₑ) ≤
++          (Measure.sum fun i => μ.restrict (t i)) (Function.support fun x => ‖f x‖ₑ) :=
++        Measure.restrict_iUnion_le _
++      _ = ∑' i, (μ.restrict (t i)) (Function.support fun x => ‖f x‖ₑ) :=
++        Measure.sum_apply_of_countable _ _
++      _ < ∞ := by
++        rw [tsum_fintype]
++        exact ENNReal.sum_lt_top.2 fun i _ => (memLp_zero_iff.1 (hf i)).2
+   have hint := fun {ν : Measure α} (hν : AEStronglyMeasurable f ν) =>
+     eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp.ne_top hν
++  apply (memLp_iff_eLpNorm_of_ne_zero hp0).2
+   refine (hint hm).2 ((lintegral_iUnion_le t _).trans_lt ?_)
+   rw [tsum_fintype]
+   exact ENNReal.sum_lt_top.2 fun i _ =>
+diff --git a/TauCeti/MeasureTheory/Function/LpSeminorm/CompareExp.lean b/TauCeti/MeasureTheory/Function/LpSeminorm/CompareExp.lean
+index d3371ad81..9710245ac 100644
+--- a/TauCeti/MeasureTheory/Function/LpSeminorm/CompareExp.lean
++++ b/TauCeti/MeasureTheory/Function/LpSeminorm/CompareExp.lean
+@@ -401,7 +401,8 @@ theorem memLp_indicator_of_forall_norm_le {f : α → E} (hf : AEStronglyMeasura
+ /-- The square of the norm of a function in `L^q` lies in `L^{q/2}`. -/
+ theorem MemLp.norm_sq {F : Type*} [NormedAddCommGroup F] {q : NNReal} {u : α → F}
+     (hu : MemLp u q μ) : MemLp (fun x ↦ ‖u x‖ ^ 2) (q / 2 : NNReal) μ := by
+-  simpa [Real.rpow_two, ENNReal.coe_div] using hu.norm_rpow_div 2
++  simpa [Real.rpow_two, ENNReal.coe_div] using
++    hu.norm_rpow_div (q := 2) (Or.inr (by norm_num)) (by norm_num)
+ 
+ /-- The `L^{q/2}` seminorm of the square of the norm of `u` is the square of its `L^q`
+ seminorm. -/
+@@ -435,7 +436,8 @@ theorem MemLp.ofReal_rpow_sub_two_smul {G : Type*} [NormedAddCommGroup G] [Norme
+     [hpq : p.HolderConjugate q] (hp : p ≠ ∞) {u : α → G} (hu : MemLp u p μ) :
+     MemLp (fun x ↦ ((‖u x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) • u x) q μ := by
+   have hr1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp hpq.one_le
+-  exact memLp_iff.2 ((hu.eLpNorm_ofReal_rpow_sub_two_smul_le 𝕜 hp).trans_lt
++  rw [memLp_iff_eLpNorm_of_ne_zero (ne_of_gt (zero_lt_one.trans_le hpq.symm.one_le))]
++  exact ((hu.eLpNorm_ofReal_rpow_sub_two_smul_le 𝕜 hp).trans_lt
+     (ENNReal.rpow_lt_top_of_nonneg (by linarith) hu.eLpNorm_ne_top))
+ 
+ end Extremal
+diff --git a/TauCeti/MeasureTheory/Function/LpSeminorm/Indicator.lean b/TauCeti/MeasureTheory/Function/LpSeminorm/Indicator.lean
+index 8fdd43c06..29ad5aab6 100644
+--- a/TauCeti/MeasureTheory/Function/LpSeminorm/Indicator.lean
++++ b/TauCeti/MeasureTheory/Function/LpSeminorm/Indicator.lean
+@@ -198,7 +198,8 @@ theorem MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt_of_sigmaFinite_tri
+   · exact ⟨∅, @MeasurableSet.empty _ m, by simp,
+       by simpa [hf.aestronglyMeasurable] using pos_iff_ne_zero.2 hε⟩
+   obtain ⟨s, hsm, hs, hsε⟩ := exists_setLIntegral_compl_lt_of_sigmaFinite_trim hm
+-    ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp₀ hp_top hf.aestronglyMeasurable).1 hf).ne
++    ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp₀ hp_top
++      hf.aestronglyMeasurable).1 hf.eLpNorm_lt_top).ne
+     (ε := ε ^ p.toReal) (by simp [hε])
+   refine ⟨s, hsm, hs, ?_⟩
+   rwa [eLpNorm_indicator_eq_eLpNorm_restrict (hm _ hsm).compl.nullMeasurableSet,
+diff --git a/TauCeti/MeasureTheory/Function/LpSeminorm/Lintegral.lean b/TauCeti/MeasureTheory/Function/LpSeminorm/Lintegral.lean
+index 1a61a9850..43afef0e8 100644
+--- a/TauCeti/MeasureTheory/Function/LpSeminorm/Lintegral.lean
++++ b/TauCeti/MeasureTheory/Function/LpSeminorm/Lintegral.lean
+@@ -46,7 +46,8 @@ the seminorm of an almost everywhere limit of such functions by the `liminf` of
+ (`MeasureTheory.eLpNorm_le_liminf_eLpNorm_of_ae_tendsto`), also for `p = ∞`. With the triangle
+ inequality the identification gives Minkowski's inequality for series: for `1 ≤ p` the `Lᵖ`
+ seminorm of the sum of a countable family of functions with values in `[0, ∞]` is at most the sum
+-of their seminorms (`MeasureTheory.eLpNorm_tsum_le`). In particular a step function `∑ᵢ cᵢ 1_{Aᵢ}`
++of their seminorms (`MeasureTheory.eLpNorm_tsum_le_of_aemeasurable`). In particular a
++step function `∑ᵢ cᵢ 1_{Aᵢ}`
+ has `Lᵖ` seminorm at most `∑ᵢ cᵢ μ(Aᵢ) ^ (1 / p)` (`MeasureTheory.eLpNorm_tsum_indicator_const_le`).
+ -/
+ 
+@@ -92,7 +93,7 @@ theorem AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top
+     {ε : Type*} [TopologicalSpace ε] [ENorm ε] {f : α → ε}
+     (hf : AEStronglyMeasurable f μ) :
+     MemLp f 2 μ ↔ ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ < ∞ := by
+-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
++  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num), eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
+     (by norm_num) (by norm_num) hf]
+   norm_num only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
+ 
+@@ -171,7 +172,7 @@ theorem eLpNorm_iSup_eq_iSup_eLpNorm {f : ℕ → α → ℝ≥0∞} (hf : ∀ n
+ /-- **Minkowski's inequality for series.** For `1 ≤ p`, the `Lᵖ` seminorm of the pointwise sum of
+ a countable family of almost everywhere measurable functions with values in `[0, ∞]` is at most the
+ sum of their `Lᵖ` seminorms. -/
+-theorem eLpNorm_tsum_le {ι : Type*} [Countable ι] {f : ι → α → ℝ≥0∞}
++theorem eLpNorm_tsum_le_of_aemeasurable {ι : Type*} [Countable ι] {f : ι → α → ℝ≥0∞}
+     (hf : ∀ i, AEMeasurable (f i) μ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+     eLpNorm (fun x ↦ ∑' i, f i x) p μ ≤ ∑' i, eLpNorm (f i) p μ := by
+   have := Encodable.ofCountable ι
+@@ -195,7 +196,7 @@ theorem eLpNorm_tsum_indicator_const_le {ι : Type*} [Countable ι] {A : ι →
+     (hA : ∀ i, NullMeasurableSet (A i) μ) (c : ι → ℝ≥0∞) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+     eLpNorm (fun x ↦ ∑' i, (A i).indicator (fun _ ↦ c i) x) p μ ≤
+       ∑' i, c i * μ (A i) ^ (1 / p.toReal) :=
+-  (eLpNorm_tsum_le (fun i ↦ aemeasurable_const.indicator₀ (hA i)) hp).trans <|
++  (eLpNorm_tsum_le_of_aemeasurable (fun i ↦ aemeasurable_const.indicator₀ (hA i)) hp).trans <|
+     tsum_le_tsum fun i ↦ by
+       simpa only [eNorm_eq_self] using eLpNorm_indicator_const_le (c i) p (hA i)
+ 
+diff --git a/TauCeti/MeasureTheory/Function/LpSeminorm/SquareSum.lean b/TauCeti/MeasureTheory/Function/LpSeminorm/SquareSum.lean
+index 23a762ae6..5d6c8160b 100644
+--- a/TauCeti/MeasureTheory/Function/LpSeminorm/SquareSum.lean
++++ b/TauCeti/MeasureTheory/Function/LpSeminorm/SquareSum.lean
+@@ -19,7 +19,7 @@ the pointwise `ℓ²` norm is at most the `ℓ²` norm of the `Lᵖ` seminorms:
+ `‖(∑ᵢ fᵢ²)^{1/2}‖_p ≤ (∑ᵢ ‖fᵢ‖_p²)^{1/2}`
+ 
+ (`MeasureTheory.eLpNorm_tsum_sq_rpow_le`). This is Minkowski's inequality for series
+-(`MeasureTheory.eLpNorm_tsum_le`) in `L^{p/2}`, applied to the squares `fᵢ²`, since
++(`MeasureTheory.eLpNorm_tsum_le_of_aemeasurable`) in `L^{p/2}`, applied to the squares `fᵢ²`, since
+ `‖g^{1/2}‖_p = ‖g‖_{p/2}^{1/2}` (`MeasureTheory.eLpNorm_rpow_inv_two`) and
+ `‖fᵢ²‖_{p/2} = ‖fᵢ‖_p²` (`MeasureTheory.eLpNorm_sq_div_two`). The restriction `2 ≤ p` is what
+ makes `p/2 ≥ 1`, so that the triangle inequality holds in `L^{p/2}`. At `p = 2` the inequality is
+@@ -104,7 +104,7 @@ theorem eLpNorm_tsum_sq_rpow_le {ι : Type*} [Countable ι] {f : ι → α → 
+   rw [eLpNorm_rpow_inv_two (AEMeasurable.tsum hf2)]
+   gcongr
+   calc eLpNorm (fun x ↦ ∑' i, f i x ^ 2) (p / 2) μ
+-      ≤ ∑' i, eLpNorm (fun x ↦ f i x ^ 2) (p / 2) μ := eLpNorm_tsum_le hf2 hp2
++      ≤ ∑' i, eLpNorm (fun x ↦ f i x ^ 2) (p / 2) μ := eLpNorm_tsum_le_of_aemeasurable hf2 hp2
+     _ = ∑' i, eLpNorm (f i) p μ ^ 2 := by simp_rw [eLpNorm_sq_div_two (hf _)]
+ 
+ /-- **Square sums in `L²`.** At `p = 2` Minkowski's inequality for square sums is an equality: the
+diff --git a/TauCeti/MeasureTheory/Function/SimpleFunc/Dense.lean b/TauCeti/MeasureTheory/Function/SimpleFunc/Dense.lean
+index fae6dbcb4..a5080c619 100644
+--- a/TauCeti/MeasureTheory/Function/SimpleFunc/Dense.lean
++++ b/TauCeti/MeasureTheory/Function/SimpleFunc/Dense.lean
+@@ -192,9 +192,9 @@ theorem memLp_of_support_subset {p : ℝ≥0∞} {f : SimpleFunc α E} {T : Set
+ 
+ /-- The class in `Lᵖ`, `0 < p < ∞`, of a simple function is integrable: a simple function in `Lᵖ`
+ has support of finite measure. -/
+-theorem integrable_toLp {p : ℝ≥0∞} {f : SimpleFunc α E} (hp0 : p ≠ 0) (hp : p ≠ ∞)
++theorem integrable_toLp {p : ℝ≥0∞} {f : SimpleFunc α E} (_hp0 : p ≠ 0) (hp : p ≠ ∞)
+     (hf : MemLp f p μ) : Integrable (hf.toLp f) μ :=
+-  ((memLp_iff_integrable hp0 hp).1 hf).congr hf.coeFn_toLp.symm
++  ((memLp_iff_integrable hp).1 hf).congr hf.coeFn_toLp.symm
+ 
+ /-- A simple function outside `Lᵖ` for one exponent `p` has infinite `L^q` norm for every
+ `0 < q < ∞`. -/
+@@ -202,22 +202,21 @@ theorem eLpNorm_eq_top_of_not_memLp {p q : ℝ≥0∞} {f : SimpleFunc α E} (hq
+     (hq : q ≠ ∞) (hf : ¬MemLp f p μ) : eLpNorm f q μ = ∞ := by
+   by_contra h
+   refine hf ?_
+-  rcases eq_or_ne p 0 with rfl | hp0
+-  · exact memLp_zero_iff_aestronglyMeasurable.2 f.aestronglyMeasurable
+   rcases eq_or_ne p ∞ with rfl | hp
+   · exact f.memLp_top μ
+-  exact (SimpleFunc.memLp_iff hp0 hp).2
+-    ((SimpleFunc.memLp_iff hq0 hq).1 (MeasureTheory.memLp_iff.2 (Ne.lt_top h)))
++  exact (SimpleFunc.memLp_iff hp).2
++    ((SimpleFunc.memLp_iff hq).1
++      ((MeasureTheory.memLp_iff_eLpNorm_of_ne_zero hq0).2 (lt_top_iff_ne_top.2 h)))
+ 
+ end SimpleFunc
+ 
+ /-- A simple function of `Lᵖ`, `0 < p < ∞`, has support of finite measure, so it lies in every
+ `Lʳ`. -/
+ theorem Lp.simpleFunc.memLp_toSimpleFunc_of_ne_top {E : Type*} [NormedAddCommGroup E]
+-    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) (r : ℝ≥0∞) (f : Lp.simpleFunc E p μ) :
++    {p : ℝ≥0∞} (_hp0 : p ≠ 0) (hp : p ≠ ∞) (r : ℝ≥0∞) (f : Lp.simpleFunc E p μ) :
+     MemLp (Lp.simpleFunc.toSimpleFunc f) r μ :=
+   SimpleFunc.memLp_of_finite_measure_preimage r <|
+-    SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp _ (Lp.simpleFunc.memLp f)
++    SimpleFunc.measure_preimage_lt_top_of_memLp hp _ (Lp.simpleFunc.memLp f)
+ 
+ /-- A simple function of `Lᵖ`, `0 < p < ∞`, lies in every `Lʳ` as a function. -/
+ theorem Lp.simpleFunc.memLp_of_ne_top {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
+@@ -276,7 +275,8 @@ theorem SimpleFunc.tendsto_eLpNorm_approxOn_range [SeminormedAddGroup E] [Measur
+       (eLpNorm_exponent_zero (hgm n)).trans_le zero_le)
+   by_cases hφp : MemLp φ p μ
+   swap
+-  · exact le_top.trans_eq (top_unique (not_lt.1 (MeasureTheory.memLp_iff.not.1 hφp))).symm
++  · exact le_top.trans_eq (top_unique
++      (not_lt.1 ((MeasureTheory.memLp_iff_eLpNorm_of_ne_zero hp0).not.1 hφp))).symm
+   have hp' : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
+   have hle (n : ℕ) (x : α) : ‖g n x‖ₑ ≤ 2 * ‖φ x‖ₑ :=
+     SimpleFunc.eNorm_approxOn_zero_le hφ (by simp) x n
+@@ -284,7 +284,8 @@ theorem SimpleFunc.tendsto_eLpNorm_approxOn_range [SeminormedAddGroup E] [Measur
+   have hfin : ∫⁻ x, (2 * ‖φ x‖ₑ) ^ p.toReal ∂μ ≠ ∞ := by
+     simp_rw [ENNReal.mul_rpow_of_nonneg _ _ hp'.le]
+     rw [lintegral_const_mul' _ _ h2]
+-    exact ENNReal.mul_ne_top h2 (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp hφp).ne
++    exact ENNReal.mul_ne_top h2
++      (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp hφp.eLpNorm_lt_top).ne
+   have h := tendsto_lintegral_of_dominated_convergence (μ := μ)
+     (F := fun n x ↦ ‖g n x‖ₑ ^ p.toReal) (fun x ↦ (2 * ‖φ x‖ₑ) ^ p.toReal)
+     (fun n ↦ (g n).measurable.eNorm.pow_const _)
+@@ -335,7 +336,7 @@ theorem MemLp.exists_simpleFunc_tendsto_eLpNorm_sub_and_eLpNorm [SeminormedAddCo
+     TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (f := fun n ↦ ⇑(g n)) (g := φ) hr
+       (.of_forall fun n ↦ (g n).aestronglyMeasurable) hφr
+       (.of_forall fun n ↦ .of_forall (hgφ n)) (.of_forall hg)
+-  refine ⟨g, fun n ↦ hφr.of_le_mul' (c := 2) (g n).aestronglyMeasurable (.of_forall fun x ↦
++  refine ⟨g, fun n ↦ hφr.of_eNorm_le_mul (c := 2) (g n).aestronglyMeasurable (.of_forall fun x ↦
+     SimpleFunc.eNorm_approxOn_zero_le hφ (by simp) x n), ?_, fun p ↦ ?_⟩
+   · exact hsub.congr fun n ↦ eLpNorm_congr_ae (EventuallyEq.rfl.sub hfφ.symm)
+   rw [eLpNorm_congr_ae hfφ]
+diff --git a/TauCeti/Probability/Martingale/Crossings/Pathwise.lean b/TauCeti/Probability/Martingale/Crossings/Pathwise.lean
+index f0a9ca59e..17742e08b 100644
+--- a/TauCeti/Probability/Martingale/Crossings/Pathwise.lean
++++ b/TauCeti/Probability/Martingale/Crossings/Pathwise.lean
+@@ -30,6 +30,9 @@ Adapted from `cameronfreer/exchangeability` (`Probability/Martingale/Crossings/P
+ 
+ public section
+ 
++-- These process-level aliases preserve the original statements on newer Mathlib.
++set_option linter.deprecated false
++
+ noncomputable section
+ 
+ open MeasureTheory Set
+diff --git a/TauCeti/Probability/Martingale/Crossings/TimeReversal.lean b/TauCeti/Probability/Martingale/Crossings/TimeReversal.lean
+index 4a2eb6511..ecc1a8bad 100644
+--- a/TauCeti/Probability/Martingale/Crossings/TimeReversal.lean
++++ b/TauCeti/Probability/Martingale/Crossings/TimeReversal.lean
+@@ -89,10 +89,12 @@ private lemma upperCrossingTime_neg_revProcess_succ_le
+   -- `N - τ`, the reflection of `X`'s crossing start.
+   have h_lctY_le_Nσ : lowerCrossingTime (-b) (-a) Y (N + 1) m' ω ≤ N - σ := by
+     rw [lowerCrossingTime]
+-    exact hittingBtwn_le_of_mem (ih'.trans (Nat.sub_le_sub_left h_lct_ge N))
++    exact Function.hittingBtwn_le_of_mem' (f := (Y · ω))
++      (ih'.trans (Nat.sub_le_sub_left h_lct_ge N))
+       (Nat.le_succ_of_le (Nat.sub_le N σ)) hY_Nσ_le_negb
+   rw [upperCrossingTime_succ_eq]
+-  exact hittingBtwn_le_of_mem (h_lctY_le_Nσ.trans (Nat.sub_le_sub_left hτ_le_σ N))
++  exact Function.hittingBtwn_le_of_mem' (f := (Y · ω))
++    (h_lctY_le_Nσ.trans (Nat.sub_le_sub_left hτ_le_σ N))
+     (Nat.le_succ_of_le (Nat.sub_le N τ)) hY_Nτ_ge_nega
+ 
+ /-- Strong version tracking the bijection explicitly.
+diff --git a/TauCeti/Topology/Algebra/ContinuousMonoidHom/Basic.lean b/TauCeti/Topology/Algebra/ContinuousMonoidHom/Basic.lean
+index 86f9a1183..19e4bf9fd 100644
+--- a/TauCeti/Topology/Algebra/ContinuousMonoidHom/Basic.lean
++++ b/TauCeti/Topology/Algebra/ContinuousMonoidHom/Basic.lean
+@@ -96,8 +96,8 @@ theorem _root_.ContinuousMonoidHom.isOfFinOrder_coe
+     {A B : Type*} [Monoid A] [TopologicalSpace A] [CommMonoid B] [TopologicalSpace B]
+     [ContinuousMul B] (f : A →ₜ* B) : IsOfFinOrder (f : A →* B) ↔ IsOfFinOrder f := by
+   rw [(f : A →* B).isOfFinOrder_iff_exists_pow_apply_eq_one]
+-  simp only [isOfFinOrder_iff_pow_eq_one, DFunLike.ext_iff, ContinuousMonoidHom.pow_apply,
+-    ContinuousMonoidHom.coe_one, Pi.one_apply, MonoidHom.coe_ofClass]
++  simp only [isOfFinOrder_iff_pow_eq_one, DFunLike.ext_iff, pow_apply,
++    FunLike.coe_one, Pi.one_apply, MonoidHom.coe_ofClass]
+ 
+ /-- A continuous character whose underlying homomorphism has finite order has open kernel when
+ the target consists of units of a `T₁` commutative integral domain. -/
+@@ -273,8 +273,8 @@ theorem _root_.ContinuousMonoidHom.zpow_apply {A E : Type*} [Monoid A] [Topologi
+     [CommGroup E] [TopologicalSpace E] [IsTopologicalGroup E] (f : A →ₜ* E) (n : ℤ) (a : A) :
+     (f ^ n) a = f a ^ n :=
+   map_zpow
+-    (⟨⟨fun g : A →ₜ* E ↦ g a, by simp [ContinuousMonoidHom.one_toFun]⟩,
+-      fun g h ↦ ContinuousMonoidHom.mul_apply g h a⟩ : (A →ₜ* E) →* E) f n
++    (⟨⟨fun g : A →ₜ* E ↦ g a, by rfl⟩,
++      fun g h ↦ mul_apply g h a⟩ : (A →ₜ* E) →* E) f n
+ 
+ -- The three definitions below are exposed: downstream, `TopRep.res` objects taken along them have
+ -- to be definitionally the ones taken along the bare `Subgroup.subtype`, `Subgroup.inclusion` and
