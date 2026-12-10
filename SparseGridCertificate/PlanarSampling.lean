@@ -77,8 +77,8 @@ theorem measurable_haarBoxOfTable {N : ℕ} {b : WhitneyBlock 2} (hb : b.Valid N
   unfold haarBoxOfTable
   apply Finset.measurable_sum
   intro mask _
-  by_cases hm : ∀ i, mask i = true → 0 < b.haarLower i
-  · let J (i : Fin 2) := if mask i then b.haarLower i - 1 else b.haarUpper N i
+  by_cases hm : ∀ i, mask i = true → 0 < b.haarLower N i
+  · let J (i : Fin 2) := if mask i then b.haarLower N i - 1 else b.haarUpper N i
     have hj (i : Fin 2) : J i ≤ b.shape N i := by
       have h := b.haarEnd_bounds hb i
       unfold J

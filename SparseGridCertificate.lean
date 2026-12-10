@@ -12,6 +12,8 @@ import SparseGridCertificate.LowerBoundTwo
 import SparseGridCertificate.MixedBesselComparison
 import SparseGridCertificate.MixedBesovEndpoint
 import SparseGridCertificate.PeriodicKernels
+import SparseGridCertificate.PublishedHaarRange
+import SparseGridCertificate.PublishedTrig
 import SparseGridCertificate.SmoothRecovery
 import SparseGridCertificate.TensorPeetreEuclidean
 import SparseGridCertificate.TensorStrongMaximalSequence

@@ -15,6 +15,18 @@ example (d m n : ℕ) (h : m ≤ n) :
       (∃ x y : ℕ, x ≤ y ∧ tile = tileOf d x y) ∧ tile.Contains m n :=
   whitney_tile_partition d m n h
 
+-- The worked planar block example in Section 3.3.
+example :
+    pivotCutoffs 2 9 1 = {10, 12, 14} ∧
+    (Finset.range 10).filter (fun u => pivotCutoff 2 9 1 u = 10) = Finset.range 6 ∧
+    (Finset.range 10).filter (fun u => pivotCutoff 2 9 1 u = 12) = {6, 7} ∧
+    (Finset.range 10).filter (fun u => pivotCutoff 2 9 1 u = 14) = {8, 9} := by
+  decide
+
+example {d N : ℕ} {u v : Fin d → ℕ} (h : ∀ i, u i ≤ v i)
+    (hfar : IsFarPair N u v) : (∑ i, u i) ≤ N :=
+  hfar.haar_sum_le h
+
 example {a c b : ℕ} (left : Fin a → Bool) (right : Fin b → Bool) :
     Nat.card {word : Fin (a + c + b) → Bool // hammersleyCell word = (left, right)} = 2 ^ c :=
   hammersley_cell_card left right

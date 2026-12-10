@@ -54,7 +54,7 @@ theorem scaleTotal_two_le {N : ℕ} {block : WhitneyBlock 2} (h : block.Valid N)
 noncomputable def planarCostSeries : ℝ :=
   ∑' j : ℕ, (2 : ℝ) ^ overResolution j / 2 ^ j
 
-/-- Lemma 13's total planar extra-digits budget. -/
+/-- Lemma 14's total planar extra-digits budget. -/
 theorem planar_extra_digits_budget (N : ℕ) :
     (∑ block ∈ whitneyBlocks 2 N, (2 : ℝ) ^ overResolution block.scaleTotal) ≤
       48 * (N + 1) * planarCostSeries := by

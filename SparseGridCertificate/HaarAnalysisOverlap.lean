@@ -52,7 +52,7 @@ theorem tensorHaarBlock_tensorHaarFamily {ι : Type*} [DecidableEq ι]
       simpa [this] using hv
     simp [hvu]
 
-/-- Weighted pointwise overlap inequality from Lemma 15, for the actual
+/-- Weighted pointwise overlap inequality from Lemma 17, for the actual
 tensor Haar projections. -/
 theorem tensorHaarFamily_overlap_pointwise {ι : Type*} [DecidableEq ι]
     (hp : p ≠ ∞) (s : Finset ι) (U : ι → Finset (ℕ × ℕ)) (w : ι → ℝ)

@@ -31,7 +31,7 @@ private theorem sum_geometric_levels_le {d : ℕ} (s : Finset (Fin d → ℕ))
       simp
     _ ≤ _ := pow_le_pow_left₀ (Finset.sum_nonneg fun j _ => pow_nonneg hq j) hsum _
 
-/-- The uniform weight bound in Lemma 16 and its higher-dimensional
+/-- The uniform weight bound in Lemma 18 and its higher-dimensional
 extension. It applies to every finite subset of the sampling levels paired
 with a fixed Haar level on the near side of the partition. -/
 theorem nearPair_weight_sum_le {d N : ℕ} (hd : 0 < d) {r : ℝ} (hr : 0 < r)

@@ -84,7 +84,7 @@ theorem planar_diagonal_resolution_budget (N : ℕ) :
       ring
     _ = 48 * (N + 1 : ℝ) * (Nat.log 2 (N + 1) + 1) := by rfl
 
-/-- The diagonal choice makes Lemma 13's error weight a geometric sequence. -/
+/-- The diagonal choice makes Lemma 14's error weight a geometric sequence. -/
 theorem diagonalResolution_error_eq_geometric (r : ℝ) (j : ℕ) :
     (2 : ℝ) ^ (-r * (j : ℝ) + (j : ℝ) / 2) =
       ((2 : ℝ) ^ (-(r - 1 / 2))) ^ j := by
@@ -165,7 +165,7 @@ theorem diagonalBlockCorrectionSites2_card_le {N : ℕ} {block : WhitneyBlock 2}
       exact_mod_cast hpow
 
 /-- The diagonal choice `λ(j)=j` uses at most `O(2^N N log N)` distinct
-sample sites, by the same four-point stencil count as Lemma 13. -/
+sample sites, by the same four-point stencil count as Lemma 14. -/
 theorem diagonalCorrectionSites2_card_le (N : ℕ) :
     ((diagonalCorrectionSites2 N).card : ℝ) ≤
       192 * (N + 1 : ℝ) * (Nat.log 2 (N + 1) + 1) * (2 : ℝ) ^ N := by

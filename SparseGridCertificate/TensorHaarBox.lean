@@ -23,18 +23,18 @@ private theorem sum_Icc_torusAxisHaarProjection (hp : p ≠ ∞) (i : Fin (d + 1
 
 private def haarBoxEndpoints (N : ℕ) (b : WhitneyBlock (d + 1))
     (mask : Fin (d + 1) → Bool) (i : Fin (d + 1)) : ℕ :=
-  if mask i then b.haarLower i - 1 else b.haarUpper N i
+  if mask i then b.haarLower N i - 1 else b.haarUpper N i
 
 private noncomputable def axisHaarEndpoint (hp : p ≠ ∞) (N : ℕ) (b : WhitneyBlock (d + 1))
     (i : Fin (d + 1)) (side : Bool) : H d p →L[ℂ] H d p :=
   if side then
-    if 0 < b.haarLower i then -torusAxisDyadicAverage hp i (b.haarLower i - 1) else 0
+    if 0 < b.haarLower N i then -torusAxisDyadicAverage hp i (b.haarLower N i - 1) else 0
   else torusAxisDyadicAverage hp i (b.haarUpper N i)
 
 set_option maxHeartbeats 750000 in
 private theorem axisHaarEndpoint_sum (hp : p ≠ ∞) {N : ℕ} {b : WhitneyBlock (d + 1)}
     (hb : b.Valid N) (i : Fin (d + 1)) :
-    (∑ k ∈ Finset.Icc (b.haarLower i) (b.haarUpper N i), torusAxisHaarProjection hp i k) =
+    (∑ k ∈ Finset.Icc (b.haarLower N i) (b.haarUpper N i), torusAxisHaarProjection hp i k) =
       ∑ side : Bool, axisHaarEndpoint hp N b i side := by
   rw [sum_Icc_torusAxisHaarProjection hp i (b.haarEnd_bounds hb i).1, Fintype.sum_bool]
   simp only [axisHaarEndpoint, Bool.false_eq_true, if_false, if_true]
@@ -48,7 +48,7 @@ private theorem stencilSign_eq_listProd (mask : Fin (d + 1) → Bool) :
 private theorem foldr_axisHaarEndpoint (hp : p ≠ ∞) (N : ℕ) (b : WhitneyBlock (d + 1))
     (is : List (Fin (d + 1))) (mask : Fin (d + 1) → Bool) (x : H d p) :
     is.foldr (fun i z => axisHaarEndpoint hp N b i (mask i) z) x =
-      if ∀ i ∈ is, mask i = true → 0 < b.haarLower i then
+      if ∀ i ∈ is, mask i = true → 0 < b.haarLower N i then
         ((is.map (fun i => if mask i then (-1 : ℂ) else 1)).prod) •
           torusTensorAverageProjection hp is (haarBoxEndpoints N b mask) x
       else 0 := by
@@ -56,10 +56,10 @@ private theorem foldr_axisHaarEndpoint (hp : p ≠ ∞) (N : ℕ) (b : WhitneyBl
   | nil => simp [torusTensorAverageProjection]
   | cons i is ih =>
     rw [List.foldr_cons, ih]
-    have hgood : (∀ k ∈ i :: is, mask k = true → 0 < b.haarLower k) ↔
-        (mask i = true → 0 < b.haarLower i) ∧ (∀ k ∈ is, mask k = true → 0 < b.haarLower k) := by
+    have hgood : (∀ k ∈ i :: is, mask k = true → 0 < b.haarLower N k) ↔
+        (mask i = true → 0 < b.haarLower N i) ∧ (∀ k ∈ is, mask k = true → 0 < b.haarLower N k) := by
       simp only [List.mem_cons, forall_eq_or_imp]
-    by_cases htail : ∀ k ∈ is, mask k = true → 0 < b.haarLower k
+    by_cases htail : ∀ k ∈ is, mask k = true → 0 < b.haarLower N k
     · rw [ite_eq_left htail]
       cases hmask : mask i with
       | false =>
@@ -67,7 +67,7 @@ private theorem foldr_axisHaarEndpoint (hp : p ≠ ∞) (N : ℕ) (b : WhitneyBl
         rw [ite_eq_left hall]
         simp [axisHaarEndpoint, haarBoxEndpoints, torusTensorAverageProjection, hmask]
       | true =>
-        by_cases hlow : 0 < b.haarLower i
+        by_cases hlow : 0 < b.haarLower N i
         · rw [ite_eq_left (hgood.mpr ⟨fun _ => hlow, htail⟩)]
           simp [axisHaarEndpoint, haarBoxEndpoints, torusTensorAverageProjection, hmask, hlow]
         · rw [ite_eq_right (fun h => hlow ((hgood.mp h).1 hmask))]
@@ -79,12 +79,12 @@ rectangular averaging projections, including zero lower endpoints. -/
 theorem sum_torusTensorHaarProjection_eq_stencil (hp : p ≠ ∞) {N : ℕ} {b : WhitneyBlock (d + 1)}
     (hb : b.Valid N) (f : H d p) :
     (∑ u ∈ tensorHaarLevelBox N b, torusTensorHaarProjection hp (List.finRange (d + 1)) u f) =
-      ∑ mask : Fin (d + 1) → Bool, if ∀ i, mask i = true → 0 < b.haarLower i then
+      ∑ mask : Fin (d + 1) → Bool, if ∀ i, mask i = true → 0 < b.haarLower N i then
         stencilSign mask • torusTensorAverageProjection hp (List.finRange (d + 1)) (haarBoxEndpoints N b mask) f
         else 0 := by
   let A (i : Fin (d + 1)) (u : ℕ) : H d p →+ H d p := (torusAxisHaarProjection hp i u).toLinearMap.toAddMonoidHom
   let M (i : Fin (d + 1)) (s : Bool) : H d p →+ H d p := (axisHaarEndpoint hp N b i s).toLinearMap.toAddMonoidHom
-  have he : tensorHaarLevelBox N b = Fintype.piFinset (fun i => Finset.Icc (b.haarLower i) (b.haarUpper N i)) := by
+  have he : tensorHaarLevelBox N b = Fintype.piFinset (fun i => Finset.Icc (b.haarLower N i) (b.haarUpper N i)) := by
     ext u
     simp only [mem_tensorHaarLevelBox, Fintype.mem_piFinset, Finset.mem_Icc, WhitneyBlock.HaarBoxInterval]
   have hf (u : Fin (d + 1) → ℕ) :
@@ -97,8 +97,8 @@ theorem sum_torusTensorHaarProjection_eq_stencil (hp : p ≠ ∞) {N : ℕ} {b :
       simp only [torusTensorHaarProjection, List.foldr_cons, ContinuousLinearMap.comp_apply]
       exact congrArg (A i (u i)) ih
   have hm (i : Fin (d + 1)) (z : H d p) :
-      (∑ k ∈ Finset.Icc (b.haarLower i) (b.haarUpper N i), A i k z) = ∑ s : Bool, M i s z := by
-    change (∑ k ∈ Finset.Icc (b.haarLower i) (b.haarUpper N i), torusAxisHaarProjection hp i k z) =
+      (∑ k ∈ Finset.Icc (b.haarLower N i) (b.haarUpper N i), A i k z) = ∑ s : Bool, M i s z := by
+    change (∑ k ∈ Finset.Icc (b.haarLower N i) (b.haarUpper N i), torusAxisHaarProjection hp i k z) =
       ∑ s : Bool, axisHaarEndpoint hp N b i s z
     rw [← sum_apply, axisHaarEndpoint_sum hp hb i, sum_apply]
   simp_rw [he, hf, sum_fin_foldr_addHom, hm]
@@ -119,10 +119,10 @@ function, whenever its averaging levels fit inside the table's shape. -/
 theorem torusTensorHaarProjection_box_table_ae (hp : p ≠ ∞) {N : ℕ} {b : WhitneyBlock (d + 1)}
     (hb : b.Valid N) {v : Fin (d + 1) → ℕ} (hv : ∀ i, b.haarUpper N i ≤ v i) (a : DyadicTable v) :
     (⇑(∑ u ∈ tensorHaarLevelBox N b, torusTensorHaarProjection hp (List.finRange (d + 1)) u (dyadicTableLp a p))) =ᵐ[volume]
-      (fun x => ∑ mask : Fin (d + 1) → Bool, if ∀ i, mask i = true → 0 < b.haarLower i then
+      (fun x => ∑ mask : Fin (d + 1) → Bool, if ∀ i, mask i = true → 0 < b.haarLower N i then
         stencilSign mask * tensorCellAverage (haarBoxEndpoints N b mask) (dyadicTableFunction a) x else 0) := by
   rw [sum_torusTensorHaarProjection_eq_stencil hp hb]
-  let E (mask : Fin (d + 1) → Bool) (x : X d) := if ∀ i, mask i = true → 0 < b.haarLower i then
+  let E (mask : Fin (d + 1) → Bool) (x : X d) := if ∀ i, mask i = true → 0 < b.haarLower N i then
     stencilSign mask * tensorCellAverage (haarBoxEndpoints N b mask) (dyadicTableFunction a) x else 0
   have heq : (fun x => ∑ mask : Fin (d + 1) → Bool, E mask x) = ∑ mask : Fin (d + 1) → Bool, E mask := by
     funext x
@@ -131,7 +131,7 @@ theorem torusTensorHaarProjection_box_table_ae (hp : p ≠ ∞) {N : ℕ} {b : W
   rw [heq]
   refine (Lp.coeFn_finsetSum _ _).trans (eventuallyEq_sum fun mask _ => ?_)
   unfold E
-  by_cases h : ∀ i, mask i = true → 0 < b.haarLower i
+  by_cases h : ∀ i, mask i = true → 0 < b.haarLower N i
   · have hlevel (i : Fin (d + 1)) : haarBoxEndpoints N b mask i ≤ v i := by
       unfold haarBoxEndpoints
       split_ifs

@@ -28,42 +28,61 @@ theorem averageDyadicTable_smul {d : ℕ} {shape : Fin d → ℕ} (level : Fin d
     averageDyadicTable level (c • table) x = c * averageDyadicTable level table x := by
   simp [averageDyadicTable, Finset.mul_sum, mul_left_comm]
 
-/-- The largest Haar level at the pivot that reaches the start of this block. -/
-def WhitneyBlock.pivotHaarUpper {d : ℕ} (N : ℕ) (block : WhitneyBlock d) : ℕ :=
-  ((Finset.range (block.cutoff N + 1)).filter
-    (fun u => pivotCutoff d (block.cutoff N) block.minimumScale u ≤ block.start)).sup id
+/-- The Haar levels with the block's first admissible sampling level. -/
+def WhitneyBlock.pivotHaarFiber {d : ℕ} (N : ℕ) (block : WhitneyBlock d) : Finset ℕ :=
+  (Finset.range (block.cutoff N + 1)).filter
+    (fun u => pivotCutoff d (block.cutoff N) block.minimumScale u = block.start)
 
-theorem WhitneyBlock.le_pivotHaarUpper_iff {d N : ℕ} {block : WhitneyBlock d}
+theorem WhitneyBlock.pivotHaarFiber_nonempty {d N : ℕ} {block : WhitneyBlock d}
+    (h : block.Valid N) : (block.pivotHaarFiber N).Nonempty := by
+  obtain ⟨a, ha, hea⟩ := Finset.mem_image.mp h.2.2
+  exact ⟨a, Finset.mem_filter.mpr ⟨ha, hea⟩⟩
+
+def WhitneyBlock.pivotHaarLower {d : ℕ} (N : ℕ) (block : WhitneyBlock d) : ℕ :=
+  if h : (block.pivotHaarFiber N).Nonempty then (block.pivotHaarFiber N).min' h else 0
+
+def WhitneyBlock.pivotHaarUpper {d : ℕ} (N : ℕ) (block : WhitneyBlock d) : ℕ :=
+  (block.pivotHaarFiber N).sup id
+
+theorem WhitneyBlock.pivotHaarLower_mem {d N : ℕ} {block : WhitneyBlock d}
+    (h : block.Valid N) : block.pivotHaarLower N ∈ block.pivotHaarFiber N := by
+  rw [WhitneyBlock.pivotHaarLower, dif_pos (block.pivotHaarFiber_nonempty h)]
+  exact Finset.min'_mem _ _
+
+theorem WhitneyBlock.pivotHaarUpper_mem {d N : ℕ} {block : WhitneyBlock d}
+    (h : block.Valid N) : block.pivotHaarUpper N ∈ block.pivotHaarFiber N := by
+  obtain ⟨a, ha, hea⟩ := Finset.exists_mem_eq_sup
+    (block.pivotHaarFiber N) (block.pivotHaarFiber_nonempty h) id
+  change (block.pivotHaarFiber N).sup id ∈ block.pivotHaarFiber N
+  rw [hea]
+  exact ha
+
+/-- Monotonicity of the cutoff makes each nonempty fiber an interval. -/
+theorem WhitneyBlock.mem_pivotHaarFiber_iff {d N : ℕ} {block : WhitneyBlock d}
     (h : block.Valid N) (u : ℕ) :
-    u ≤ block.pivotHaarUpper N ↔
-      u ≤ block.cutoff N ∧ pivotCutoff d (block.cutoff N) block.minimumScale u ≤ block.start := by
-  let admitted := (Finset.range (block.cutoff N + 1)).filter
-    (fun u => pivotCutoff d (block.cutoff N) block.minimumScale u ≤ block.start)
-  have he : admitted.Nonempty := by
-    obtain ⟨a, ha, hea⟩ := Finset.mem_image.mp h.2.2
-    exact ⟨a, Finset.mem_filter.mpr ⟨ha, hea.le⟩⟩
-  have hs : block.pivotHaarUpper N ∈ admitted := by
-    obtain ⟨a, ha, hea⟩ := Finset.exists_mem_eq_sup admitted he id
-    change admitted.sup id ∈ admitted
-    rw [hea]
-    exact ha
-  have hb := Finset.mem_filter.mp hs
+    u ∈ block.pivotHaarFiber N ↔ block.pivotHaarLower N ≤ u ∧ u ≤ block.pivotHaarUpper N := by
   constructor
   · intro hu
-    exact ⟨hu.trans (Nat.lt_succ_iff.mp (Finset.mem_range.mp hb.1)),
-      ((pivotCutoff_mono d _ _) hu).trans hb.2⟩
-  · rintro ⟨hu, hc⟩
-    have hm : u ∈ admitted := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le hu), hc⟩
-    change u ≤ admitted.sup (id : ℕ → ℕ)
-    exact Finset.le_sup (f := (id : ℕ → ℕ)) hm
+    refine ⟨?_, Finset.le_sup (f := id) hu⟩
+    rw [WhitneyBlock.pivotHaarLower, dif_pos (block.pivotHaarFiber_nonempty h)]
+    exact Finset.min'_le _ _ hu
+  · rintro ⟨hl, hh⟩
+    have hlo := Finset.mem_filter.mp (block.pivotHaarLower_mem h)
+    have hhi := Finset.mem_filter.mp (block.pivotHaarUpper_mem h)
+    have hm := pivotCutoff_mono d (block.cutoff N) block.minimumScale
+    refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (hh.trans_lt (Finset.mem_range.mp hhi.1)), ?_⟩
+    exact le_antisymm ((hm hh).trans_eq hhi.2) (hlo.2.symm.le.trans (hm hl))
+
+theorem WhitneyBlock.pivotHaarUpper_le_cutoff {d N : ℕ} {block : WhitneyBlock d}
+    (h : block.Valid N) : block.pivotHaarUpper N ≤ block.cutoff N := by
+  exact Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp (block.pivotHaarUpper_mem h)).1)
 
 def WhitneyBlock.haarUpper {d : ℕ} (N : ℕ) (block : WhitneyBlock d) (i : Fin d) : ℕ :=
   if hi : i = block.pivot then block.pivotHaarUpper N else (block.tiles ⟨i, hi⟩).leftEnd
 
-/-- The first Haar level at each coordinate of the block. The pivot Haar
-interval is an initial segment. -/
-def WhitneyBlock.haarLower {d : ℕ} (block : WhitneyBlock d) (i : Fin d) : ℕ :=
-  if hi : i = block.pivot then 0 else
+/-- The first Haar level at each coordinate of the block. -/
+def WhitneyBlock.haarLower {d : ℕ} (N : ℕ) (block : WhitneyBlock d) (i : Fin d) : ℕ :=
+  if hi : i = block.pivot then block.pivotHaarLower N else
     let tile := block.tiles ⟨i, hi⟩
     tile.leftIndex * tile.length
 
@@ -73,9 +92,9 @@ in any coordinate contribute zero. -/
 noncomputable def haarBoxOfTable {d : ℕ} (N : ℕ) (block : WhitneyBlock d)
     (table : DyadicTable (block.shape N)) (x : UnitAddTorus (Fin d)) : ℂ :=
   ∑ mask : Fin d → Bool,
-    if ∀ i, mask i = true → 0 < block.haarLower i then
+    if ∀ i, mask i = true → 0 < block.haarLower N i then
       stencilSign mask * averageDyadicTable
-        (fun i => if mask i then block.haarLower i - 1 else block.haarUpper N i) table x
+        (fun i => if mask i then block.haarLower N i - 1 else block.haarUpper N i) table x
     else 0
 
 theorem haarBoxOfTable_add {d : ℕ} (N : ℕ) (block : WhitneyBlock d)
@@ -114,6 +133,13 @@ noncomputable def hammersleyAverageTable (N : ℕ) (block : WhitneyBlock 2)
     (f : UnitAddTorus (Fin 2) → ℂ) : DyadicTable (block.shape N) :=
   fun k => (2 : ℂ)⁻¹ ^ block.refinement N *
     ∑ word : Fin (block.refinement N) → Bool, f (parentHammersleyPoint (block.shape N) k word)
+
+/-- All blocks in a tile family use the same planar quadrature (Remark 16). -/
+theorem hammersleyAverageTable_same_family (N : ℕ) (pivot : Fin 2)
+    (tiles : OtherCoordinate pivot → WhitneyTile) (start start' : ℕ)
+    (f : UnitAddTorus (Fin 2) → ℂ) :
+    hammersleyAverageTable N ⟨pivot, tiles, start⟩ f =
+      hammersleyAverageTable N ⟨pivot, tiles, start'⟩ f := rfl
 
 theorem hammersleyAverageTable_add (N : ℕ) (block : WhitneyBlock 2)
     (f g : UnitAddTorus (Fin 2) → ℂ) :

@@ -5,7 +5,7 @@ open scoped ENNReal TorusHaar
 
 namespace SparseGridCertificate
 
-/-- Proposition 21 in two variables, throughout its full parameter range. -/
+/-- Proposition 24 in two variables, throughout its full parameter range. -/
 theorem planarTrigResidual {p r s : ℝ} (hp : 1 < p) (hr : max p⁻¹ (1 / 2) < r)
     (hs : 0 < s) (hsr : s < r) :
     ∃ B : ℝ≥0∞, B ≠ ∞ ∧ TrigResidualBoundAt (d := 2) p r s B trigSparseGrid :=

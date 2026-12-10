@@ -27,19 +27,19 @@ def HaarRecoveryBoundAt {d : ℕ} (p r : ℝ) (C : ℝ≥0∞)
     eLpNorm ((f : TorusFunctions d) - A N f) (ENNReal.ofReal p) volume ≤
       C * recoveryDecay r N * mixedSobolevNorm p r f
 
-/-- The two-norm trigonometric residual estimate of Proposition 21. -/
+/-- The two-norm trigonometric residual estimate of Proposition 24. -/
 def TrigResidualBoundAt {d : ℕ} (p r s : ℝ) (C : ℝ≥0∞)
     (T : ℕ → TorusFunctions d → TorusFunctions d) : Prop :=
   ∀ N (f : C(UnitAddTorus (Fin d), ℂ)), InMixedSobolev p r f →
     mixedSobolevNorm p s ((f : TorusFunctions d) - T N f) ≤
       C * recoveryDecay (r - s) N * mixedSobolevNorm p r f
 
-/-- The residual identity in the diagram preceding Corollary 22. -/
+/-- The residual identity in the diagram preceding Corollary 25. -/
 theorem blend_residual_identity {d : ℕ} (A T : TorusFunctions d → TorusFunctions d)
     (f : TorusFunctions d) : f - (T f + A (f - T f)) = (f - T f) - A (f - T f) := by
   abel
 
-/-- Corollary 22's composition of estimates, including verification that
+/-- Corollary 25's composition of estimates, including verification that
 the continuous residual belongs to the lower-smoothness class. -/
 theorem blendedRecoveryBound_of_residual {d : ℕ} {p r s : ℝ}
     {A T : ℕ → TorusFunctions d → TorusFunctions d} {C₁ C₂ : ℝ≥0∞} (hC₂ : C₂ ≠ ∞)

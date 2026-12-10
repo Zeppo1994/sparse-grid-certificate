@@ -133,7 +133,7 @@ private theorem card_blocksFromFamilies_le {d : ℕ} (N : ℕ) (pivot : Fin d)
       exact Finset.sum_le_sum (fun _ _ => Finset.card_image_le.trans (pivotCutoffs_card_le _ _ _))
     _ = _ := by simp
 
-/-- Lemma 20(c)'s block count in product form. For a fixed pivot and scale
+/-- Lemma 23(c)'s block count in product form. For a fixed pivot and scale
 tuple, the factor for coordinate `i` is bounded by the number of partners
 times the number of intervals of length `2 ^ scales i` in the level range. -/
 theorem blocksAtScales_card_le {d : ℕ} (N : ℕ) (pivot : Fin d)
@@ -264,7 +264,7 @@ def blocksMatchingLevel {d : ℕ} (N : ℕ) (pivot : Fin d)
     (pivotCutoffs d (N - ∑ i, (tiles i).rightEnd) (minimumPivotScale pivot tiles)).image
       (WhitneyBlock.mk pivot tiles)
 
-/-- The overlap part of Lemma 20(c). Conditioning on the full box membership
+/-- The overlap part of Lemma 23(c). Conditioning on the full box membership
 can only reduce this number, since the nonpivot memberships already fix the
 indices on that side. -/
 theorem blocksMatchingLevel_card_le {d : ℕ} (N : ℕ) (pivot : Fin d)

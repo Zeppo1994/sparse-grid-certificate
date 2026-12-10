@@ -33,6 +33,18 @@ theorem le_whitneyScale_iff {d m n j : ℕ} (hj : 0 < j) :
     exact Nat.le_findGreatest (P := fun k => m / 2 ^ k + (d + 1) ≤ n / 2 ^ k)
       ((index_le_two_pow j).trans hpow) h
 
+/-- The tile length is antitone in its Haar level and monotone in its
+sampling level, as in Lemmas 9(d) and 20(d). -/
+theorem tileLength_mono {d m m' n n' : ℕ} (hm : m ≤ m') (hn : n ≤ n') :
+    tileLength d m' n ≤ tileLength d m n' := by
+  apply Nat.pow_le_pow_right (by decide)
+  by_cases hz : whitneyScale d m' n = 0
+  · simp [hz]
+  · have h := (le_whitneyScale_iff (d := d) (m := m') (n := n) (Nat.pos_of_ne_zero hz)).mp le_rfl
+    apply (le_whitneyScale_iff (Nat.pos_of_ne_zero hz)).mpr
+    exact ((Nat.add_le_add_right (Nat.div_le_div_right hm) _).trans h).trans
+      (Nat.div_le_div_right hn)
+
 /-- The first qualifying pivot sampling level above `b`, where
 `2 ^ j` is the minimum tile length. -/
 def pivotCutoff (d b j u : ℕ) : ℕ :=
@@ -60,38 +72,21 @@ pivot and tuple of nonpivot Whitney tiles. -/
 def pivotCutoffs (d b j : ℕ) : Finset ℕ :=
   (Finset.range (b + 1)).image (pivotCutoff d b j)
 
-/-- A sampling level lies in the interval starting at the greatest cutoff
-which it reaches. This includes the unbounded final interval. -/
-def InPivotInterval (d b j start v : ℕ) : Prop :=
-  start ∈ pivotCutoffs d b j ∧ start ≤ v ∧
-    ∀ s ∈ pivotCutoffs d b j, s ≤ v → s ≤ start
-
-/-- The disjoint pivot intervals group exactly the qualifying pairs. The
-condition on the Haar level is the membership rule for the block's left box. -/
+/-- The unique cutoff fiber of an admissible Haar level has a sampling tail
+starting at that cutoff. -/
 theorem pivotBlock_partition (d b j u v : ℕ) (hu : u ≤ b) :
     (b < v ∧ j ≤ whitneyScale d u v) ↔
-      ∃! start : ℕ, InPivotInterval d b j start v ∧ pivotCutoff d b j u ≤ start := by
+      ∃! start : ℕ, start ∈ pivotCutoffs d b j ∧
+        pivotCutoff d b j u = start ∧ start ≤ v := by
   rw [← pivotCutoff_le_iff]
   constructor
   · intro h
-    let s := (pivotCutoffs d b j).filter (· ≤ v)
-    have hmem : pivotCutoff d b j u ∈ s := by
-      apply Finset.mem_filter.mpr
-      exact ⟨Finset.mem_image_of_mem _ (Finset.mem_range.mpr (by omega)), h⟩
-    let start := s.max' ⟨_, hmem⟩
-    have hstart : start ∈ s := Finset.max'_mem _ _
-    have hmax : ∀ t ∈ s, t ≤ start := by
-      intro t ht
-      exact Finset.le_max' _ t ht
-    have hv := Finset.mem_filter.mp hstart
-    refine ⟨start, ⟨⟨hv.1, hv.2, fun t ht htv => hmax t (Finset.mem_filter.mpr ⟨ht, htv⟩)⟩,
-      hmax _ hmem⟩, ?_⟩
-    rintro other ⟨⟨ho, hov, homax⟩, _⟩
-    exact le_antisymm (hmax _ (Finset.mem_filter.mpr ⟨ho, hov⟩)) (homax _ hv.1 hv.2)
-  · rintro ⟨_, ⟨⟨_, hv, _⟩, hu'⟩, _⟩
-    exact hu'.trans hv
+    exact ⟨_, ⟨Finset.mem_image_of_mem _ (Finset.mem_range.mpr (Nat.lt_succ_of_le hu)),
+      rfl, h⟩, fun _ h' => h'.2.1.symm⟩
+  · rintro ⟨_, ⟨_, rfl, h⟩, _⟩
+    exact h
 
-/-- Lemma 20(c)'s bound on the number of blocks in a fixed pivot family. -/
+/-- Lemma 23(c)'s bound on the number of blocks in a fixed pivot family. -/
 theorem pivotCutoffs_card_le (d b j : ℕ) : (pivotCutoffs d b j).card ≤ d + 2 := by
   let W := (2 : ℕ) ^ j
   let q := b / W

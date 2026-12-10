@@ -7,7 +7,7 @@ namespace SparseGridCertificate
 /-- The box of Haar levels used by the exact and sampled block corrections. -/
 def WhitneyBlock.HaarBoxInterval {d : ℕ} (N : ℕ) (block : WhitneyBlock d)
     (u : Fin d → ℕ) : Prop :=
-  ∀ i, block.haarLower i ≤ u i ∧ u i ≤ block.haarUpper N i
+  ∀ i, block.haarLower N i ≤ u i ∧ u i ≤ block.haarUpper N i
 
 theorem WhitneyBlock.mem_haarLevelBox_iff {N : ℕ} {block : WhitneyBlock 2} (u : Fin 2 → ℕ) :
     (u 1, u 0) ∈ block.haarLevelBox N ↔ block.HaarBoxInterval N u := by
@@ -39,10 +39,10 @@ theorem WhitneyBlock.contains_iff_boxIntervals {d N : ℕ} {block : WhitneyBlock
     · intro i
       by_cases hi : i = block.pivot
       · subst i
-        rw [show block.haarLower block.pivot = 0 by unfold WhitneyBlock.haarLower; exact dif_pos rfl,
-          show block.haarUpper N block.pivot = block.pivotHaarUpper N by unfold WhitneyBlock.haarUpper; exact dif_pos rfl]
-        refine ⟨Nat.zero_le _, ?_⟩
-        exact (WhitneyBlock.le_pivotHaarUpper_iff hb _).mpr ⟨h.2.1, h.2.2.1⟩
+        have hm : u block.pivot ∈ block.pivotHaarFiber N := by
+          exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le h.2.1), h.2.2.1⟩
+        simpa [WhitneyBlock.haarLower, WhitneyBlock.haarUpper] using
+          (block.mem_pivotHaarFiber_iff hb _).mp hm
       · let tile := block.tiles ⟨i, hi⟩
         have hp : 0 < tile.length := by simp [WhitneyTile.length]
         exact (index_eq_div_iff hp).mp (h.1 ⟨i, hi⟩).1.symm |> fun hh => by
@@ -51,9 +51,9 @@ theorem WhitneyBlock.contains_iff_boxIntervals {d N : ℕ} {block : WhitneyBlock
       exact ((block.tiles i).contains_endpoints (h.1 i)).2
   · rintro ⟨hU, hV⟩
     have hP := hU block.pivot
-    simp only [WhitneyBlock.haarUpper, dif_pos rfl] at hP
-    obtain ⟨h₁, h₂⟩ := (WhitneyBlock.le_pivotHaarUpper_iff hb _).mp hP.2
-    refine ⟨?_, h₁, h₂, hV.1⟩
+    simp only [WhitneyBlock.haarLower, WhitneyBlock.haarUpper, dif_pos rfl] at hP
+    have hm := Finset.mem_filter.mp ((block.mem_pivotHaarFiber_iff hb _).mpr hP)
+    refine ⟨?_, Nat.lt_succ_iff.mp (Finset.mem_range.mp hm.1), hm.2, hV.1⟩
     intro i
     let tile := block.tiles i
     have hp : 0 < tile.length := by simp [WhitneyTile.length]
@@ -99,8 +99,8 @@ theorem farPair_iff_existsUnique_haar_sampling_boxes {d N : ℕ} {u v : Fin d �
 parent shape used by their block quadrature. -/
 theorem WhitneyBlock.shape_le_of_samplingBoxInterval {d N : ℕ} {b : WhitneyBlock d}
     (hb : b.Valid N) {v : Fin d → ℕ} (h : b.SamplingBoxInterval N v) : ∀ i, b.shape N i ≤ v i := by
-  have hU : b.HaarBoxInterval N b.haarLower := fun i => ⟨le_rfl, (b.haarEnd_bounds hb i).1⟩
-  have hc := (b.contains_iff_boxIntervals hb b.haarLower v).mpr ⟨hU, h⟩
+  have hU : b.HaarBoxInterval N (b.haarLower N) := fun i => ⟨le_rfl, (b.haarEnd_bounds hb i).1⟩
+  have hc := (b.contains_iff_boxIntervals hb (b.haarLower N) v).mpr ⟨hU, h⟩
   exact fun i => (b.shape_bounds hb hc).1 i |>.2
 
 end SparseGridCertificate

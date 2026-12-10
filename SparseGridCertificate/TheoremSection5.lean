@@ -62,7 +62,7 @@ theorem faureSharedHaarRecovery {d a : ℕ} (hd : 2 ≤ d + 1) (ha : 0 < a)
     (tensorCorrectedSparse_tensorInterpolant_same Q sites (faureSharedGlobalCellQuadrature_stencil ha.ne' hda)
       (fun N x hx => faureSharedGridSites_isDyadic ha.ne' hda hx))
 
-/-- Corollary 22 for the higher-dimensional shared Faure reconstruction. -/
+/-- Corollary 25 for the higher-dimensional shared Faure reconstruction. -/
 theorem faureSharedBlendedRecovery {d a : ℕ} (hd : 2 ≤ d + 1) (ha : 0 < a)
     (hda : d + 1 ≤ 2 ^ a) {p r : ℝ} (hp : 1 < p) (hr : max p⁻¹ (1 / 2) < r) :
     ∃ C : ℝ≥0∞, C ≠ ∞ ∧ HaarRecoveryBoundAt p r C (faureSharedBlended ha.ne' hda) :=

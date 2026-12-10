@@ -10,7 +10,7 @@ noncomputable section
 
 set_option maxHeartbeats 1000000
 
-/-- Lemma 16's near-pair bound for a finite collection of actual sampling
+/-- Lemma 18's near-pair bound for a finite collection of actual sampling
 pieces, in terms of the manuscript's `trigSquareNorm`. -/
 theorem exists_nearSamplingFamily_trigSquare_bound {p r : ℝ} [Fact (1 ≤ ENNReal.ofReal p)]
     (hp : 1 < p) (hr : 0 < r) :

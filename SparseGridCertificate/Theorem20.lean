@@ -6,7 +6,7 @@ open scoped ENNReal TorusHaar
 
 namespace SparseGridCertificate
 
-/-- Proposition 21, for the manuscript's sharp rectangular Fourier norm
+/-- Proposition 24, for the manuscript's sharp rectangular Fourier norm
 and actual sparse-grid interpolant, in every positive dimension. -/
 theorem tensorTrigResidual {d : ℕ} {p r s : ℝ} (hp : 1 < p) (hr : max p⁻¹ (1 / 2) < r)
     (hs : 0 < s) (hsr : s < r) :

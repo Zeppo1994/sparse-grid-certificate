@@ -20,7 +20,7 @@ theorem planarOverlapBound_nonneg (r : ℝ) : 0 ≤ planarOverlapBound r := by
   unfold planarOverlapBound
   exact mul_nonneg (by norm_num) (tsum_nonneg fun _ => by positivity)
 
-/-- Lemma 16 on the actual finite near residual of the implementation. -/
+/-- Lemma 18 on the actual finite near residual of the implementation. -/
 theorem exists_planarNearResidual_bound {p r : ℝ} [Fact (1 ≤ ENNReal.ofReal p)]
     (hp : 1 < p) (hr : 0 < r) :
     ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ (N : ℕ) (s : Finset (Fin 2 → ℕ)),

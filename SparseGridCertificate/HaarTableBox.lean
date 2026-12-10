@@ -14,17 +14,17 @@ private noncomputable abbrev ν : Measure Sq := (volume : Measure I).prod (volum
 /-- The levels retained by the Haar box of the block. The ordered pair is
 in the order used by the Haar overlap inequality, second coordinate first. -/
 def WhitneyBlock.haarLevelBox (N : ℕ) (block : WhitneyBlock 2) : Finset (ℕ × ℕ) :=
-  Finset.Icc (block.haarLower 1) (block.haarUpper N 1) ×ˢ
-    Finset.Icc (block.haarLower 0) (block.haarUpper N 0)
+  Finset.Icc (block.haarLower N 1) (block.haarUpper N 1) ×ˢ
+    Finset.Icc (block.haarLower N 0) (block.haarUpper N 0)
 
 /-- All Haar averaging endpoints of the box can be evaluated on its table. -/
 theorem WhitneyBlock.haarEnd_bounds {d N : ℕ} {block : WhitneyBlock d} (h : block.Valid N) (i : Fin d) :
-    block.haarLower i ≤ block.haarUpper N i ∧ block.haarUpper N i ≤ block.shape N i := by
+    block.haarLower N i ≤ block.haarUpper N i ∧ block.haarUpper N i ≤ block.shape N i := by
   by_cases hi : i = block.pivot
   · subst i
-    refine ⟨by simp [WhitneyBlock.haarLower], ?_⟩
-    have hb := ((WhitneyBlock.le_pivotHaarUpper_iff h (block.pivotHaarUpper N)).mp le_rfl).1
-    simpa only [WhitneyBlock.haarUpper, WhitneyBlock.shape, dite_true, eq_self] using hb
+    have hl := (block.mem_pivotHaarFiber_iff h _).mp (block.pivotHaarLower_mem h)
+    simpa [WhitneyBlock.haarLower, WhitneyBlock.haarUpper, WhitneyBlock.shape] using
+      And.intro hl.2 (block.pivotHaarUpper_le_cutoff h)
   · simp only [WhitneyBlock.haarUpper, WhitneyBlock.haarLower, WhitneyBlock.shape, dif_neg hi, le_refl, and_true]
     unfold WhitneyTile.leftEnd
     rw [Nat.add_mul, one_mul]
@@ -150,7 +150,7 @@ theorem haarBoxOfTable_ae_eq_tensorHaar (hp : p ≠ ∞) {N : ℕ} {block : Whit
     (hb : block.Valid N) (a : DyadicTable (block.shape N)) :
     (haarBoxOfTable N block a ∘ squareToTorus) =ᵐ[ν]
       (∑ u ∈ block.haarLevelBox N, tensorHaarBlock hp u.2 u.1 (torusToSquareLp (dyadicTableLp a p))) := by
-  let l := block.haarLower
+  let l := block.haarLower N
   let u := block.haarUpper N
   let A := torusToSquareLp (dyadicTableLp a p)
   have hbox : (∑ v ∈ block.haarLevelBox N, tensorHaarBlock hp v.2 v.1 A) =

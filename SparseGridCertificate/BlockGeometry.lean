@@ -17,7 +17,7 @@ private theorem samplingLevelEnd_le (d m n : ℕ) :
   have hG : 0 < G := pow_pos (by decide) _
   omega
 
-/-- The near-pair gap bound in Lemma 20(a). The inequality `hnear` is the
+/-- The near-pair gap bound in Lemma 21. The inequality `hnear` is the
 paper's strict pivot cutoff with the possibly negative cutoff moved to the
 other side of the inequality. Any maximizing pivot suffices for this estimate. -/
 theorem nearPair_gap {d N : ℕ} (u v : Fin d → ℕ) (pivot : Fin d)
@@ -57,7 +57,7 @@ theorem nearPair_gap {d N : ℕ} (u v : Fin d → ℕ) (pivot : Fin d)
       Finset.sum_lt_sum (fun i _ => (hgap i).le) ⟨pivot, Finset.mem_univ _, hgap pivot⟩
     _ = _ := by simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, Nat.nsmul_eq_mul]; ring
 
-/-- The counting argument in Lemma 20(b). On a fixed sampling shell the
+/-- The counting argument in Lemma 23(b). On a fixed sampling shell the
 nonpivot coordinates determine the pivot coordinate, so their interval
 lengths bound the number of levels in the shell. -/
 theorem shell_card_le_product {d level : ℕ} (pivot : Fin d)

@@ -326,7 +326,7 @@ theorem trigDifference_fourierCoeff_eq_zero_of_frequency_gt (j : ℕ)
     exact (not_le_of_gt hn) (hb.trans hp)
 
 /-- At each index beyond level N, the s-weight is controlled by the r-weight
-with the recovery factor used in Proposition 21. -/
+with the recovery factor used in Proposition 24. -/
 theorem trig_tail_weight (r s : ℝ) (N k : ℕ) (hrs : s ≤ r) (hk : N ≤ k) :
     (2 : ℝ) ^ (s * k) ≤ (2 : ℝ) ^ (-(r - s) * N) * (2 : ℝ) ^ (r * k) := by
   rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
@@ -488,7 +488,7 @@ theorem InMixedSobolev.mono_smoothness {d : ℕ} {p r s : ℝ}
     (hf : InMixedSobolev p r f) : InMixedSobolev p s f :=
   ⟨hf.1, lt_of_le_of_lt (mixedSobolevNorm_mono_smoothness p r s hp hrs f) hf.2⟩
 
-/-- Proposition 21 reduced to its two analytic inputs: the BU synthesis bound
+/-- Proposition 24 reduced to its two analytic inputs: the BU synthesis bound
 for the actual residual, and the BU analysis bound for the actual sampling
 pieces. These are explicit hypotheses, not additional axioms. -/
 theorem trigRecovery_of_sampling_bounds {d : ℕ} (p r s : ℝ) (N : ℕ)

@@ -371,29 +371,12 @@ private theorem beforeLevel_passes_iff_lt (s j : ℕ) :
 /-- The lower endpoint is always no higher than the upper endpoint, so a
 lower endpoint pass forces an upper endpoint pass. -/
 theorem WhitneyBlock.lowerEndpoint_pass_implies_upper {d N : ℕ}
-    {block : WhitneyBlock d} (hv : block.Valid N) (i : Fin d) (v : ℕ)
+    {block : WhitneyBlock d} (_hv : block.Valid N) (i : Fin d) (v : ℕ)
     (hlower : (block.lowerEndpoint i).Passes v) :
     (block.upperEndpoint N i).Passes v := by
   by_cases hip : i = block.pivot
   · subst i
-    have hstart : block.start ∈ pivotCutoffs d (block.cutoff N) block.minimumScale := hv.2.2
-    have hinterval : InPivotInterval d (block.cutoff N) block.minimumScale
-        block.start block.start := by
-      refine ⟨hstart, le_rfl, ?_⟩
-      intro s hs hle
-      exact hle
-    have hpass := (block.pivot_interval_iff_endpoints N block.start hstart).mp hinterval
-    have hstartPass : (block.pivotUpperEndpoint N).Passes block.start := hpass.2
-    have hlower' : (beforeLevel block.start).Passes v := by
-      simpa [WhitneyBlock.lowerEndpoint] using hlower
-    have hvlt : v < block.start := (beforeLevel_passes_iff_lt _ _).mp hlower'
-    cases he : block.pivotUpperEndpoint N with
-    | zero => simp [he, InterpolationEndpoint.Passes] at hstartPass
-    | level l =>
-        have hle : v ≤ l := (Nat.le_of_lt hvlt).trans (by
-          simpa [he, InterpolationEndpoint.Passes] using hstartPass)
-        simpa [WhitneyBlock.upperEndpoint, InterpolationEndpoint.Passes, he] using hle
-    | infinity => simp [WhitneyBlock.upperEndpoint, he, InterpolationEndpoint.Passes]
+    simp [WhitneyBlock.upperEndpoint, InterpolationEndpoint.Passes]
   · let tile := block.tiles ⟨i, hip⟩
     have hleft : tile.rightIndex * tile.length ≤ tile.rightEnd := by
       unfold WhitneyTile.rightEnd
@@ -435,11 +418,11 @@ theorem samplingBoxFilter_tensorSamplingPiece_eq_interval {d : ℕ} (N : ℕ)
   · simp [h]
   · simp [h]
 
-/-- The source levels selected by a valid block: a pivot cutoff interval in
+/-- The source levels selected by a valid block: a tail starting at the cutoff in
 the pivot coordinate and the tile's right interval in every other coordinate. -/
-def WhitneyBlock.SamplingBoxInterval {d : ℕ} (N : ℕ) (block : WhitneyBlock d)
+def WhitneyBlock.SamplingBoxInterval {d : ℕ} (_N : ℕ) (block : WhitneyBlock d)
     (source : Fin d → ℕ) : Prop :=
-  InPivotInterval d (block.cutoff N) block.minimumScale block.start (source block.pivot) ∧
+  block.start ≤ source block.pivot ∧
     ∀ i : OtherCoordinate block.pivot,
       (block.tiles i).rightIndex * (block.tiles i).length ≤ source i ∧
         source i ≤ (block.tiles i).rightEnd
@@ -447,19 +430,18 @@ def WhitneyBlock.SamplingBoxInterval {d : ℕ} (N : ℕ) (block : WhitneyBlock d
 /-- Endpoint pass and fail conditions are precisely the block's coordinate
 sampling intervals. -/
 theorem WhitneyBlock.endpoint_interval_iff {d N : ℕ} {block : WhitneyBlock d}
-    (hv : block.Valid N) (i : Fin d) (v : ℕ) :
+    (_hv : block.Valid N) (i : Fin d) (v : ℕ) :
     (block.upperEndpoint N i).Passes v ∧ ¬ (block.lowerEndpoint i).Passes v ↔
       if hi : i = block.pivot then
-        InPivotInterval d (block.cutoff N) block.minimumScale block.start v
+        block.start ≤ v
       else
         (block.tiles ⟨i, hi⟩).rightIndex * (block.tiles ⟨i, hi⟩).length ≤ v ∧
           v ≤ (block.tiles ⟨i, hi⟩).rightEnd := by
   by_cases hip : i = block.pivot
   · subst i
-    have hstart : block.start ∈ pivotCutoffs d (block.cutoff N) block.minimumScale := hv.2.2
-    rw [dif_pos rfl]
-    simpa [and_comm, WhitneyBlock.upperEndpoint, WhitneyBlock.lowerEndpoint] using
-      (block.pivot_interval_iff_endpoints N v hstart).symm
+    simp only [WhitneyBlock.upperEndpoint, WhitneyBlock.lowerEndpoint, dite_eq_left rfl]
+    change True ∧ ¬ (beforeLevel block.start).Passes v ↔ block.start ≤ v
+    rw [true_and, beforeLevel_not_passes]
   · let tile := block.tiles ⟨i, hip⟩
     rw [dif_neg hip]
     constructor
@@ -500,8 +482,7 @@ theorem WhitneyBlock.all_endpoint_intervals_iff {d N : ℕ} {block : WhitneyBloc
       have hiff := block.endpoint_interval_iff hv block.pivot (source block.pivot)
       have hiff' : (block.upperEndpoint N block.pivot).Passes (source block.pivot) ∧
           ¬ (block.lowerEndpoint block.pivot).Passes (source block.pivot) ↔
-          InPivotInterval d (block.cutoff N) block.minimumScale block.start
-            (source block.pivot) := by simpa using hiff
+          block.start ≤ source block.pivot := by simpa using hiff
       exact hiff'.mpr hpivot
     · have h := hother ⟨i, hip⟩
       have hiff := block.endpoint_interval_iff hv i (source i)

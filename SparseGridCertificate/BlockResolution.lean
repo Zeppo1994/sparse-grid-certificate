@@ -48,7 +48,7 @@ theorem WhitneyBlock.pivot_refined_level_le_of_extra {d N extra : ℕ} {block : 
   unfold WhitneyBlock.cutoff
   omega
 
-/-- The resolution estimate in Remark 14 and Section 4. Rounding in the
+/-- The resolution estimate in Remark 15 and Section 4. Rounding in the
 pivot coordinate needs at most level `N` even after adding the extra digits. -/
 theorem WhitneyBlock.pivot_refined_level_le {d N : ℕ} {block : WhitneyBlock d}
     (hv : block.Valid N) : block.cutoff N + block.refinement N ≤ N := by

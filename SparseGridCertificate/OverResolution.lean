@@ -51,7 +51,7 @@ theorem overResolutionDigits_eq (d j : ℕ) : overResolutionDigits d j = overRes
       apply (Nat.le_div_iff_mul_le hdenom).mpr
       exact (resolution_threshold_iff d j _).mpr ((Nat.le_floor_iff' hfloor).mp le_rfl)
 
-/-- Definition 12 in two dimensions. -/
+/-- Definition 13 in two dimensions. -/
 noncomputable def overResolution (j : ℕ) : ℕ := overResolutionFor 2 j
 
 /-- The extra digits never raise the resolution above the total tile exponent. -/
@@ -64,7 +64,7 @@ theorem overResolutionFor_le (d j : ℕ) : overResolutionFor d j ≤ j := by
 theorem overResolution_le (j : ℕ) : overResolution j ≤ j :=
   overResolutionFor_le 2 j
 
-/-- The per-scale bound used in the sampling-node count in Lemma 13. -/
+/-- The per-scale bound used in the sampling-node count in Lemma 14. -/
 theorem overResolutionFor_cost_le (d j : ℕ) :
     (2 : ℝ) ^ overResolutionFor d j / 2 ^ j ≤ (1 / 2 : ℝ) ^ j + 1 / ((j : ℝ) + 1) ^ d := by
   let x : ℝ := (j : ℝ) + 1
@@ -190,7 +190,7 @@ theorem summable_overResolutionFor_error (d : ℕ) (r : ℝ) (hr : 1 / 2 < r) :
       mul_le_mul_of_nonneg_left he (by positivity)
     _ = _ := by rw [pow_add]; ring
 
-/-- The two-dimensional error-weight series in Lemma 13. -/
+/-- The two-dimensional error-weight series in Lemma 14. -/
 theorem summable_overResolution_error (r : ℝ) (hr : 1 / 2 < r) :
     Summable (fun j : ℕ => (2 : ℝ) ^ (-r * (overResolution j : ℝ) + (j : ℝ) / 2)) := by
   simpa [overResolution] using summable_overResolutionFor_error 2 r hr

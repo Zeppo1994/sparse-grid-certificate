@@ -111,7 +111,7 @@ theorem trigHilbertResidualConst_ne_top {r s : ℝ} (hr : 1 / 2 < r) (hs : 0 < s
   ENNReal.mul_ne_top (trig_synthesis_const_ne_top 2 hs hs1)
     (ENNReal.pow_ne_top (trig_P2_analysis_const_ne_top r L hr hL))
 
-/-- Proposition 21 for the exact trigonometric sampling operator at `p=2`,
+/-- Proposition 24 for the exact trigonometric sampling operator at `p=2`,
 valid on the full mixed Sobolev class of continuous representatives. -/
 theorem trigHilbertResidualBound {r s : ℝ} (hr : 1 / 2 < r) (hs : 0 < s) (hrs : s ≤ r) (L : ℕ) :
     TrigResidualBoundAt (d := 2) 2 r s (trigHilbertResidualConst r s L) trigSparseGrid := by

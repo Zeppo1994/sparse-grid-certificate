@@ -53,7 +53,7 @@ theorem whitney_index_gap (d m n : ℕ) :
   change b ≤ a + (2 * d + 1)
   omega
 
-/-- Lemma 18(b), including the dyadic interval endpoint inequality. -/
+/-- Lemma 20(b), including the dyadic interval endpoint inequality. -/
 theorem whitney_tile_bounds (d m n : ℕ) (hmn : m ≤ n) :
     d * (tileLength d m n - 1) ≤ n - m ∧
     n - m < 2 * (d + 1) * tileLength d m n ∧
@@ -188,7 +188,7 @@ theorem ordered_of_tile_contains {d x y m n : ℕ} (hxy : x ≤ y)
     simp only [Nat.add_mul, Nat.one_mul] at he
     omega
 
-/-- Lemma 18(c). At a fixed scale, either index has at most `2*d+2` partners. -/
+/-- Lemma 20(c). At a fixed scale, either index has at most `2*d+2` partners. -/
 theorem whitney_tile_partner_count (d j index : ℕ) :
     {b : ℕ | ∃ x y : ℕ, x ≤ y ∧ tileOf d x y = ⟨j, index, b⟩}.ncard ≤
         2 * d + 2 ∧

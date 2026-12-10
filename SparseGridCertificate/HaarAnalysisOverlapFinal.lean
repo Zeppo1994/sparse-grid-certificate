@@ -249,7 +249,7 @@ theorem eLpNorm_tensorHaarFamily_overlap_weighted (hp1 : 1 < p) (hp : p ≠ ∞)
   exact h
 
 
-/-- Lemma 15: the weighted Haar overlap constant depends only on p, not on
+/-- Lemma 17: the weighted Haar overlap constant depends only on p, not on
 the finite family, its level sets, weights, or the overlap bound. -/
 theorem exists_tensorHaarFamily_overlap_constant (hp1 : 1 < p) (hp : p ≠ ∞) :
     ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ (n : ℕ) (U : Fin n → Finset (ℕ × ℕ))

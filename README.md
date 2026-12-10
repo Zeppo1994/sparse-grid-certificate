@@ -1,6 +1,6 @@
 # Sparse grids corrected by digital nets
 
-Lean formalization of [*Sparse grids corrected by digital nets*](https://arxiv.org/abs/2612.04302) by Bernd Käßemodel, Sebastian Neumayer, and Tino Ullrich.
+Lean formalization of [*Sparse grids corrected by digital nets*](https://arxiv.org/abs/2612.04302v2) by Bernd Käßemodel, Sebastian Neumayer, and Tino Ullrich.
 
 ## Start with the manuscript
 
@@ -10,9 +10,9 @@ Import [`SparseGridCertificate`](SparseGridCertificate.lean) to access the full 
 | --- | --- |
 | §1 · Main sampling theorem | [`manuscriptSparseGridRecovery`](SparseGridCertificate/Recovery.lean#L47) gives the Haar and blended recovery bounds and the optimal sampling order in one statement for every dimension at least two. |
 | §2 · Function spaces and hierarchical decompositions | [`mixedSobolevNorm`](SparseGridCertificate/MixedSobolev.lean#L42), [`exists_tensorSamplingSquare_bound`](SparseGridCertificate/TensorSamplingSquare.lean#L84), and [`exists_torusTensorHaarSquare_mixedSobolev_bound`](SparseGridCertificate/HaarTheory.lean#L46) |
-| §3 · Net-corrected sparse grids | [`hammersleyDyadicCellAverage_stepTable`](SparseGridCertificate/HammersleyQuadrature.lean#L50), [`whitney_tile_partition`](SparseGridCertificate/WhitneyTiles.lean#L159), and [`planarHaarRecovery`](SparseGridCertificate/Theorem1.lean#L23) |
+| §3 · Net-corrected sparse grids | [`hammersleyDyadicCellAverage_stepTable`](SparseGridCertificate/HammersleyQuadrature.lean#L50), [`whitney_tile_partition`](SparseGridCertificate/WhitneyTiles.lean#L159), [`farPair_block_partition`](SparseGridCertificate/WhitneyBlocks.lean#L146), and [`planarHaarRecovery`](SparseGridCertificate/Theorem1.lean#L23) |
 | §4 · Extension to more than two variables | [`faureSharedHaarRecovery`](SparseGridCertificate/TheoremSection5.lean#L47) |
-| §5 · Arbitrary smoothness via trigonometric interpolation | [`tensorTrigResidual`](SparseGridCertificate/Theorem20.lean#L11) for Proposition 21, [`faureSharedOptimalSamplingRate`](SparseGridCertificate/TheoremSection5.lean#L110) for the higher-dimensional sampling rate in Corollary 22, and [`manuscriptSmoothRecovery`](SparseGridCertificate/SmoothRecovery.lean#L162) for Remark 24 |
+| §5 · Arbitrary smoothness via trigonometric Smolyak | [`tensorTrigResidual`](SparseGridCertificate/Theorem20.lean#L11) for Proposition 24, [`faureSharedOptimalSamplingRate`](SparseGridCertificate/TheoremSection5.lean#L110) for the higher-dimensional sampling rate in Corollary 25, and [`manuscriptSmoothRecovery`](SparseGridCertificate/SmoothRecovery.lean#L162) for Remark 27 |
 | §6 · Numerical experiments | [`rank_torusHyperbolicHaarProjection`](SparseGridCertificate/HaarAnalysisHaarRank.lean#L71), [Weierstrass regularity](SparseGridCertificate/WeierstrassSubcritical.lean), and [the 48-term truncation bound](SparseGridCertificate/WeierstrassTest.lean#L230) |
 | Appendix A · Tools from Fourier analysis | [Rectangular Peetre estimates](SparseGridCertificate/TensorPeetreEuclidean.lean), [strong maximal estimates](SparseGridCertificate/TensorStrongMaximalSequence.lean), and [the vector-valued Peetre inequality](SparseGridCertificate/TensorStrongPeetreCountable.lean) |
 

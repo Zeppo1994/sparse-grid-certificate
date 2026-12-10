@@ -4,7 +4,7 @@ import Mathlib.Tactic
 
 namespace SparseGridCertificate
 
-/-- The pointwise, weighted Cauchy–Schwarz step in the proof of Lemma 15. -/
+/-- The pointwise, weighted Cauchy–Schwarz step in the proof of the Haar recovery estimate. -/
 theorem weighted_sum_norm_sq_le {ι M : Type*} [SeminormedAddCommGroup M]
     (s : Finset ι) (w : ι → ℝ) (f : ι → M) (hw : ∀ i ∈ s, 0 < w i) :
     ‖∑ i ∈ s, f i‖ ^ 2 ≤ (∑ i ∈ s, w i) * ∑ i ∈ s, ‖f i‖ ^ 2 / w i := by

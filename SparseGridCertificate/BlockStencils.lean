@@ -23,17 +23,10 @@ def beforeLevel : ℕ → InterpolationEndpoint
   | 0 => .zero
   | j + 1 => .level j
 
-/-- The endpoint just before the next start of a pivot interval. The absence
-of a next start represents the unbounded final interval. -/
-def WhitneyBlock.pivotUpperEndpoint {d : ℕ} (N : ℕ) (block : WhitneyBlock d) :
-    InterpolationEndpoint :=
-  let following := (pivotCutoffs d (block.cutoff N) block.minimumScale).filter
-    (block.start < ·)
-  if h : following.Nonempty then .level (following.min' h - 1) else .infinity
-
-def WhitneyBlock.upperEndpoint {d : ℕ} (N : ℕ) (block : WhitneyBlock d)
+/-- The pivot sampling interval is a tail, so its upper endpoint is the identity. -/
+def WhitneyBlock.upperEndpoint {d : ℕ} (_N : ℕ) (block : WhitneyBlock d)
     (i : Fin d) : InterpolationEndpoint :=
-  if hi : i = block.pivot then block.pivotUpperEndpoint N else
+  if hi : i = block.pivot then .infinity else
     .level (block.tiles ⟨i, hi⟩).rightEnd
 
 def WhitneyBlock.lowerEndpoint {d : ℕ} (block : WhitneyBlock d)
@@ -51,42 +44,6 @@ def InterpolationEndpoint.Passes (endpoint : InterpolationEndpoint) (j : ℕ) : 
 
 theorem beforeLevel_not_passes (s j : ℕ) : ¬ (beforeLevel s).Passes j ↔ s ≤ j := by
   cases s <;> simp [beforeLevel, InterpolationEndpoint.Passes] <;> omega
-
-/-- The upper and lower filters select exactly the pivot sampling interval. -/
-theorem WhitneyBlock.pivot_interval_iff_endpoints {d : ℕ} (N : ℕ) (block : WhitneyBlock d)
-    (v : ℕ) (hstart : block.start ∈ pivotCutoffs d (block.cutoff N) block.minimumScale) :
-    InPivotInterval d (block.cutoff N) block.minimumScale block.start v ↔
-      ¬ (beforeLevel block.start).Passes v ∧ (block.pivotUpperEndpoint N).Passes v := by
-  let cuts := pivotCutoffs d (block.cutoff N) block.minimumScale
-  let following := cuts.filter (block.start < ·)
-  rw [beforeLevel_not_passes]
-  unfold WhitneyBlock.pivotUpperEndpoint InPivotInterval
-  change _ ∧ _ ∧ _ ↔ block.start ≤ v ∧ (if h : following.Nonempty then
-    InterpolationEndpoint.level (following.min' h - 1) else InterpolationEndpoint.infinity).Passes v
-  by_cases hf : following.Nonempty
-  · rw [dif_pos hf]
-    have hnext := Finset.mem_filter.mp (Finset.min'_mem following hf)
-    change _ ∧ _ ∧ _ ↔ block.start ≤ v ∧ v ≤ following.min' hf - 1
-    constructor
-    · rintro ⟨_, hv, hmax⟩
-      refine ⟨hv, ?_⟩
-      have hlt : v < following.min' hf := by
-        by_contra!
-        exact hnext.2.not_ge (hmax _ hnext.1 this)
-      omega
-    · rintro ⟨hv, hlt⟩
-      refine ⟨hstart, hv, fun t ht htv => ?_⟩
-      by_contra!
-      have hmin := Finset.min'_le following t (Finset.mem_filter.mpr ⟨ht, this⟩)
-      omega
-  · rw [dif_neg hf]
-    change _ ∧ _ ∧ _ ↔ block.start ≤ v ∧ True
-    constructor
-    · exact fun h => ⟨h.2.1, trivial⟩
-    · rintro ⟨hv, _⟩
-      refine ⟨hstart, hv, fun t ht _ => ?_⟩
-      by_contra!
-      exact hf ⟨t, Finset.mem_filter.mpr ⟨ht, this⟩⟩
 
 /-- A Boolean mask chooses the subtracted endpoint in exactly the coordinates
 where it is true. -/

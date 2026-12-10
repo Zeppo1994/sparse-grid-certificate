@@ -108,8 +108,8 @@ theorem tensor_exact_block_correction_ae (hp : p ≠ ∞) {N : ℕ} {b : Whitney
   have hU : Integrable U volume := hUF ▸ integrable_finsetSum _ (fun v _ => integrable_tensorSamplingPiece v f)
   let A := exactTensorDyadicTable (b.shape N) U
   let J (mask : Fin (d + 1) → Bool) (i : Fin (d + 1)) :=
-    if mask i then b.haarLower i - 1 else b.haarUpper N i
-  let M (mask : Fin (d + 1) → Bool) := ∀ i, mask i = true → 0 < b.haarLower i
+    if mask i then b.haarLower N i - 1 else b.haarUpper N i
+  let M (mask : Fin (d + 1) → Bool) := ∀ i, mask i = true → 0 < b.haarLower N i
   have hJ (mask : Fin (d + 1) → Bool) (i : Fin (d + 1)) : J mask i ≤ b.shape N i := by
     have he := b.haarEnd_bounds hb i
     unfold J
@@ -132,12 +132,12 @@ theorem tensor_exact_block_correction_ae (hp : p ≠ ∞) {N : ℕ} {b : Whitney
     apply Finset.sum_congr rfl
     intro mask _
     by_cases hm : M mask
-    · rw [ite_eq_left (show ∀ i, mask i = true → 0 < b.haarLower i from hm)]
+    · rw [ite_eq_left (show ∀ i, mask i = true → 0 < b.haarLower N i from hm)]
       simp only [hm, ite_true]
       change stencilSign mask * averageDyadicTable (J mask) A x = _
       rw [← tensorCellAverage_stepTable _ _ (hJ mask), tensorCellAverage_exactTensorDyadicTable _ _ (hJ mask) _ hU,
         tensorCellAverage_tensorSamplingPartialSum, Finset.mul_sum]
-    · rw [ite_eq_right (show ¬ ∀ i, mask i = true → 0 < b.haarLower i from hm)]
+    · rw [ite_eq_right (show ¬ ∀ i, mask i = true → 0 < b.haarLower N i from hm)]
       simp only [hm, ite_false, Finset.sum_const_zero]
   let G (v : Fin (d + 1) → ℕ) (x : X d) :=
     ∑ mask : Fin (d + 1) → Bool, if M mask then
@@ -164,7 +164,7 @@ theorem tensor_haarBoxOfTable_ae_projection (hp : p ≠ ∞) {N : ℕ} {b : Whit
   apply Finset.sum_congr rfl
   intro mask _
   split_ifs with h
-  · let J (i : Fin (d + 1)) := if mask i then b.haarLower i - 1 else b.haarUpper N i
+  · let J (i : Fin (d + 1)) := if mask i then b.haarLower N i - 1 else b.haarUpper N i
     have hJ (i : Fin (d + 1)) : J i ≤ b.shape N i := by
       have he := b.haarEnd_bounds hb i
       unfold J

@@ -22,9 +22,9 @@ theorem haarBoxOfTable_eq_dyadicTableFunction {d N : ℕ} {b : WhitneyBlock d}
   unfold haarBoxOfTable
   apply Finset.sum_congr rfl
   intro mask _
-  by_cases hm : ∀ i, mask i = true → 0 < b.haarLower i
+  by_cases hm : ∀ i, mask i = true → 0 < b.haarLower N i
   · rw [if_pos hm, if_pos hm]
-    let J (i : Fin d) := if mask i then b.haarLower i - 1 else b.haarUpper N i
+    let J (i : Fin d) := if mask i then b.haarLower N i - 1 else b.haarUpper N i
     have hJ (i : Fin d) : J i ≤ b.shape N i := by
       have h := b.haarEnd_bounds hb i
       unfold J

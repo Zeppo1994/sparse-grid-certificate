@@ -106,8 +106,8 @@ def WhitneyBlock.Contains {d : ℕ} (N : ℕ) (block : WhitneyBlock d)
     (u v : Fin d → ℕ) : Prop :=
   (∀ i : OtherCoordinate block.pivot, (block.tiles i).Contains (u i) (v i)) ∧
   u block.pivot ≤ block.cutoff N ∧
-  pivotCutoff d (block.cutoff N) block.minimumScale (u block.pivot) ≤ block.start ∧
-  InPivotInterval d (block.cutoff N) block.minimumScale block.start (v block.pivot)
+  pivotCutoff d (block.cutoff N) block.minimumScale (u block.pivot) = block.start ∧
+  block.start ≤ v block.pivot
 
 /-- The signed condition `u_k ≤ b` expressed without natural subtraction. -/
 def IsFarPair {d : ℕ} (N : ℕ) (u v : Fin d → ℕ) : Prop :=
@@ -132,7 +132,7 @@ theorem WhitneyBlock.far_of_contains {d N : ℕ} {block : WhitneyBlock d} {u v :
   have htiles (i : OtherCoordinate block.pivot) :
       block.tiles i = tileOf d (u i) (v i) :=
     WhitneyTile.eq_tileOf_of_contains (hv.1 i) (huv i) (hc.1 i)
-  have hc' := (pivotCutoff_le_iff _ _ _ _ _).mp (hc.2.2.1.trans hc.2.2.2.2.1)
+  have hc' := (pivotCutoff_le_iff _ _ _ _ _).mp (hc.2.2.1.le.trans hc.2.2.2)
   have hcut : u block.pivot + block.endSum ≤ N := by
     have h1 := hv.2.1
     have h2 := hc.2.1
@@ -141,7 +141,7 @@ theorem WhitneyBlock.far_of_contains {d N : ℕ} {block : WhitneyBlock d} {u v :
   refine ⟨block.pivot, (minimumPivotScale_le_iff htiles).mp hc'.2, ?_⟩
   simpa only [WhitneyBlock.endSum, htiles] using hcut
 
-/-- The far-pair portion of Lemma 20(a), stated for the precise indexed block
+/-- The far-pair portion of Lemma 23(a), stated for the precise indexed block
 families. The sampling levels lie beyond the hyperbolic cross. -/
 theorem farPair_block_partition {d N : ℕ} {u v : Fin d → ℕ}
     (huv : ∀ i, u i ≤ v i) (hN : N < ∑ i, v i) :
@@ -165,21 +165,21 @@ theorem farPair_block_partition {d N : ℕ} {u v : Fin d → ℕ}
     obtain ⟨start, hs, huniq⟩ :=
       (pivotBlock_partition d b j (u pivot) (v pivot) hu).mp ⟨hbv, hj⟩
     let block : WhitneyBlock d := ⟨pivot, tiles, start⟩
-    refine ⟨block, ⟨⟨fun i => ⟨u i, v i, huv i, rfl⟩, he, hs.1.1⟩,
-      ⟨fun _ => ⟨rfl, rfl⟩, hu, hs.2, hs.1⟩⟩, ?_⟩
+    refine ⟨block, ⟨⟨fun i => ⟨u i, v i, huv i, rfl⟩, he, hs.1⟩,
+      ⟨fun _ => ⟨rfl, rfl⟩, hu, hs.2.1, hs.2.2⟩⟩, ?_⟩
     rintro ⟨otherPivot, otherTiles, otherStart⟩ ⟨hvalid, hcont⟩
     have hotherPivot : IsWhitneyPivot u v otherPivot := by
       have htiles (i : OtherCoordinate otherPivot) : otherTiles i = tileOf d (u i) (v i) :=
         WhitneyTile.eq_tileOf_of_contains (hvalid.1 i) (huv i) (hcont.1 i)
       exact (minimumPivotScale_le_iff htiles).mp
-        ((pivotCutoff_le_iff _ _ _ _ _).mp (hcont.2.2.1.trans hcont.2.2.2.2.1)).2
+        ((pivotCutoff_le_iff _ _ _ _ _).mp (hcont.2.2.1.le.trans hcont.2.2.2)).2
     have hpe := whitneyPivot_unique hotherPivot hpivot
     subst otherPivot
     have hte : otherTiles = tiles := by
       funext i
       exact WhitneyTile.eq_tileOf_of_contains (hvalid.1 i) (huv i) (hcont.1 i)
     subst otherTiles
-    have hse : otherStart = start := huniq otherStart ⟨hcont.2.2.2, hcont.2.2.1⟩
+    have hse : otherStart = start := huniq otherStart ⟨hvalid.2.2, hcont.2.2.1, hcont.2.2.2⟩
     subst otherStart
     rfl
   · rintro ⟨block, ⟨hvalid, hcont⟩, _⟩
@@ -244,7 +244,7 @@ theorem WhitneyBlock.shape_total_le {d N : ℕ} {block : WhitneyBlock d}
   unfold WhitneyBlock.cutoff
   omega
 
-/-- The shape assertions of Lemma 20(a), for the same blocks as the far-pair
+/-- The shape assertions of Lemma 23(a), for the same blocks as the far-pair
 partition. The upper endpoint for the pivot is strictly below the sampling level. -/
 theorem WhitneyBlock.shape_bounds {d N : ℕ} {block : WhitneyBlock d} {u v : Fin d → ℕ}
     (hv : block.Valid N) (hc : block.Contains N u v) :
@@ -254,15 +254,30 @@ theorem WhitneyBlock.shape_bounds {d N : ℕ} {block : WhitneyBlock d} {u v : Fi
     by_cases hi : i = block.pivot
     · subst i
       have hb := ((pivotCutoff_le_iff _ _ _ _ _).mp
-        (hc.2.2.1.trans hc.2.2.2.2.1)).1
+        (hc.2.2.1.le.trans hc.2.2.2)).1
       simpa [WhitneyBlock.shape] using And.intro hc.2.1 hb.le
     · have hends := (block.tiles ⟨i, hi⟩).contains_endpoints (hc.1 ⟨i, hi⟩)
       have hleft := WhitneyTile.leftEnd_le_rightStart (hv.1 ⟨i, hi⟩)
       simpa [WhitneyBlock.shape, hi] using And.intro hends.1 (hleft.trans hends.2.1)
   · exact block.shape_total_le hv
 
+/-- Every far pair has its Haar levels on the hyperbolic cross
+as in Lemmas 10 and 21. -/
+theorem IsFarPair.haar_sum_le {d N : ℕ} {u v : Fin d → ℕ}
+    (huv : ∀ i, u i ≤ v i) (hfar : IsFarPair N u v) : (∑ i, u i) ≤ N := by
+  obtain ⟨pivot, _, hcut⟩ := hfar
+  rw [← sum_other_add pivot u]
+  have hsum : (∑ i : OtherCoordinate pivot, u i) ≤
+      ∑ i : OtherCoordinate pivot, (tileOf d (u i) (v i)).rightEnd := by
+    apply Finset.sum_le_sum
+    intro i _
+    have hl := (WhitneyTile.contains_endpoints
+      (tile := tileOf d (u i) (v i)) (u := u i) (v := v i) ⟨rfl, rfl⟩).2.2
+    exact (huv i).trans hl
+  exact (Nat.add_le_add_right hsum _).trans (by simpa only [add_comm] using hcut)
+
 /-- For ordered pairs the complement of the far pairs obeys the signed
-near-pair gap estimate of Lemma 20(a). -/
+near-pair gap estimate of Lemma 21. -/
 theorem nearPair_gap_of_not_far {d N : ℕ} (hd : 0 < d) {u v : Fin d → ℕ}
     (huv : ∀ i, u i ≤ v i) (hnear : ¬ IsFarPair N u v) :
     (∑ i, (v i - u i)) < 2 * d * (d + 1) * ((∑ i, v i) - N) := by
